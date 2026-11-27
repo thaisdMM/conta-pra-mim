@@ -2,121 +2,124 @@
 
 ## Estado
 
-- Início do timer do MVP: cerca de 10h34.
-- Feito: perguntas, repositório no GitHub com a `main` protegida, este mapa.
-- Perguntas fechadas por volta de 11h15 (cerca de 40 minutos).
-- Tarefa 1 feita na branch `feat/chamada-llm`: o Gemini organiza a linha 21
-  com data, valor, entrega e a origem de cada campo certos.
-- Proposta para o "MVP do MVP", a confirmar: tarefa 3, tarefa 4 com a busca dentro dela (corte 1)
-  e, no fim, Docker e CI (tarefa 2).
-- Próxima: tarefa 3. Na nova conversa: ler `CLAUDE.md`, `CLAUDE.local.md`,
-  este mapa e `enunciado.md`; rodar `date`; mostrar o cartão e esperar o "ok".
-
-## Ordem de corte (se o tempo apertar)
-
-1. A busca (tarefa 5) entra na página da tarefa 4, sem página própria.
-2. Na tarefa 3, o LLM trata só as datas e os pagamentos que as regras não
-   resolvem; o resto vai para "Para conferir" como "falta a Maria".
-3. A tela da tarefa 4 grava direto e mostra o que gravou, sem "Corrigir".
+- Plano revisado: o primeiro mapa foi comparado com o PDF e com a planilha
+  original, e as regras foram reescritas em `docs/regras-da-planilha.md`.
+- Feito: tarefa 1 (chamada real ao Gemini, na `main`); tarefa 3 na branch
+  `feat/organizar-planilha`, com as regras antigas, esperando o code review.
+- Próxima: protótipo da tela, comparando uma tela simples com formulário e uma
+  com atalho de chat, antes de fechar as tarefas 4 e 5. Depois, code review da
+  branch `feat/organizar-planilha` contra `docs/regras-da-planilha.md`, usando
+  a lista "Pontos para o code review".
+- Na nova conversa: ler `CLAUDE.md`, `CLAUDE.local.md`, este mapa,
+  `enunciado.md` e `docs/regras-da-planilha.md`; mostrar o cartão e esperar o
+  "ok".
 
 ## O problema
 
-A Maria anota as vendas numa planilha, cada dia de um jeito. Ela precisa
-registrar uma venda e achar uma informação depois, sozinha, sem perder o que já
-anotou. Ver `enunciado.md`.
+A Maria anota as vendas numa planilha, cada dia de um jeito, e não sabe
+pesquisar nela. Ela precisa registrar uma venda e achar uma informação depois,
+sozinha, sem perder o que já anotou. O exemplo do enunciado é achar "um
+pagamento ou um código de rastreio" (`enunciado.md`, seção 3).
+
+## A solução
+
+Um assistente: ela escreve do jeito dela, o assistente traduz para uma linha
+válida da planilha organizada e responde o que ela quer saber. O LLM só
+traduz; quem lê a planilha e calcula é o código.
 
 ## Decisões
 
 | Decisão | Escolha | Alternativa recusada |
 | --- | --- | --- |
-| Como a Maria usa | Página no navegador, simples e com botões grandes | Continuar só na planilha; bot do Telegram (virou melhoria) |
-| Base da página | Django, que a usuária domina | FastAPI, sugerido pela IA |
-| Onde ficam as vendas | Planilha organizada (`.xlsx`), que ela abre no Excel | Banco SQLite |
-| Planilha original | Lida uma vez e nunca alterada | Acrescentar vendas nela |
-| Campos da planilha antiga | Escrito, deduzido (com o motivo) ou falta a Maria | Deixar o LLM decidir tudo; descartar a linha |
-| Quem deduz | Regras fixas para os formatos que se repetem; o LLM só nas linhas que as regras não resolvem, com as linhas vizinhas como contexto | O LLM recebe todas as linhas |
-| Dúvidas para a Maria | Aba "Para conferir" na planilha organizada, uma frase simples por dúvida | Ela conferir linha por linha |
-| Lançamento que não é venda | Fica na planilha e vai para "Para conferir" | Apagar |
-| Registrar venda | Ela escreve como fala, o LLM organiza, a página mostra e ela clica "Salvar" | Gravar direto |
-| Buscar venda | Uma caixa com uma palavra, sem LLM | Pergunta livre ao LLM (virou melhoria) |
-| Fiado | Forma de pagamento "fiado"; buscar "fiado" mostra quem deve | Campo "pago: sim ou não" (fica para depois) |
-| Frete | Valor do produto e frete em campos separados, com um aviso visível de que a venda tem frete | Um valor total com o frete na observação |
-| Como ela abre o app | Alguém instala uma vez no computador dela; ela abre um atalho. Dito no README e na apresentação | App na internet (virou melhoria) |
-| Dados de clientes no LLM | Só as linhas que as regras não resolvem vão ao Gemini; ponto para a apresentação | Mandar todas as linhas |
+| Papel do LLM | Traduz a frase da venda em campos e a pergunta em um pedido conhecido; o código executa | O LLM responde lendo a planilha (pode errar contas e inventar) |
+| Planilha antiga | Só regras fixas, sem LLM, com a observação lida primeiro | Gemini deduzindo as datas que faltam (resposta mudava a cada execução) |
+| Datas | Deduzir só com pista e com aviso; fora do mês, vazia ou dia da semana: a Maria confere | Ler as ambíguas numa ordem fixa; preencher pelas vizinhas |
+| Dúvidas para a Maria | Aba "Para conferir", uma frase simples por dúvida, com onde conferir | Ela conferir linha por linha |
+| Onde ficam as vendas | Planilha organizada (`.xlsx`); a original nunca é alterada | Escrever na original; banco SQLite |
+| Interface | Streamlit, com a caixa de chat pronta | Django (o chat seria feito à mão); terminal (ela não usaria sozinha) |
+| Registrar venda | O assistente mostra o que entendeu, pergunta o que falta uma vez, e ela salva | Conversa livre até completar; gravar direto |
+| Consultar | Na versão mínima, busca: o LLM tira a palavra da pergunta e o código procura em todas as colunas | Só uma caixa de palavra, sem LLM |
+| Docker, CI, uma PR por tarefa | Depois da versão mínima | Dentro da versão mínima (atrasou o que a Maria usa) |
+| Frete | Valor do produto e frete em campos separados, com aviso | Um valor total com o frete na observação |
 
-## Tarefas do MVP
+## Pontos para o code review
 
-Cada tarefa tem uma branch e uma PR, com o CI obrigatório.
+Diferenças já vistas entre o código da branch `feat/organizar-planilha` e as
+regras novas (detalhes em `docs/regras-da-planilha.md`):
 
-### Tarefa 1: chamada real ao LLM com um lançamento
+1. `src/desafio/leitor_llm.py` pede ao Gemini as datas que faltam; pelas regras
+   novas, a planilha antiga não usa LLM.
+2. `src/desafio/regras.py`, `normalizar_data`: DD/MM/AAAA ambíguas tratadas
+   como escritas, sem aviso; X/Y/AA ambíguas lidas como mês/dia; X/Y sem ano
+   lidas como dia/mês. Duas ordens opostas na mesma tabela.
+3. Ano 2026 posto sem dizer que havia escolha de dia e mês.
+4. Falta a regra "fora do mês" e a coluna "onde conferir".
+5. A observação não é lida antes das regras (linha 36, "pagou no pix").
+6. Aba "Leia primeiro" diz "Vendas: 71", contando a compra de estoque (linha
+   33) e a devolução (linha 52).
+7. Linha 73: ` 2` virou `2` sem registro.
+8. Bandeira, vezes e rastreio ainda sem "não foi no cartão", "bandeira não
+   informada", "não se aplica" e "não informado".
+9. Lacunas que "Para conferir" não aponta: entrega vazia em 11 linhas,
+   `maquinha` (linha 20), o rastreio em "pra quem" (linha 27), o valor vazio
+   (linha 55) e os preços diferentes do mesmo produto.
+10. Faltam o frete separado (linha 19) e a correção das grafias do produto.
 
-- **O que fazer:** mandar ao Gemini um lançamento difícil da planilha (por
-  exemplo, "credito 3x visa" sem cartão nem parcelas nas colunas) e receber os
-  campos da venda validados pelo Pydantic, cada campo com a origem (escrito,
-  deduzido, falta) e o motivo. Limite de tempo e tratamento de erro.
-- **Arquivos:** o módulo de leitura com o LLM, o modelo Pydantic da venda e o
-  teste com um LLM falso.
-- **Pronto quando:** `uv run python verificar_llm.py` responde, a execução
-  real mostra o lançamento organizado e os testes passam.
-- **Requisito da vaga:** IA generativa; testes e validações.
-- **Tempo:** 10 min.
+## Tarefas da versão mínima
 
-### Tarefa 2: Django, Docker e CI
+Cada tarefa: cartão, aprovação, código, execução real, revisão, commit.
 
-- **O que fazer:** criar o projeto Django com uma página vazia, o Dockerfile, o
-  Docker Compose e o job `build` no CI. Escrever no README como rodar.
-- **Arquivos:** projeto Django, `Dockerfile`, `compose.yaml`,
-  `.github/workflows/ci.yml`, `README.md`.
-- **Pronto quando:** `docker compose up` abre a página no navegador e o CI
-  passa.
-- **Risco:** o `mypy --strict` com Django pode exigir pacotes de tipos; se
-  travar, avisar e propor o corte.
-- **Requisito da vaga:** boas práticas, Git, Python.
-- **Tempo:** 10 min.
+### Tarefa 3: corrigir a planilha organizada
 
-### Tarefa 3: organizar a planilha antiga
+- **O que fazer:** aplicar o resultado do code review e as regras de
+  `docs/regras-da-planilha.md`; gerar a planilha organizada de novo.
+- **Arquivos:** `src/desafio/regras.py`, `src/desafio/planilha.py`,
+  `src/desafio/leitor_llm.py` e os testes.
+- **Pronto quando:** a execução real gera a planilha a partir do arquivo real,
+  sem chamar o Gemini, e cada exemplo de `docs/regras-da-planilha.md` sai como
+  a regra diz.
+- **Requisito da vaga:** dados estruturados e não estruturados; testes.
 
-- **O que fazer:** ler `dados/planilha_original_maria.xlsx`, aplicar as regras
-  fixas (datas, valores, pagamento), mandar ao LLM só as linhas que sobraram e
-  gravar a planilha organizada com a aba "Para conferir".
-- **Arquivos:** módulo das regras, módulo da planilha, testes.
-- **Pronto quando:** a execução real gera a planilha organizada a partir do
-  arquivo real e mostra quantas linhas foram para "Para conferir".
-- **Requisito da vaga:** dados estruturados e não estruturados.
-- **Tempo:** 15 min.
+### Tarefa 4: assistente para registrar uma venda
 
-### Tarefa 4: página para registrar uma venda
+- **O que fazer:** página em Streamlit com a caixa de chat. Ela escreve a
+  venda, o Gemini traduz para os campos, o assistente mostra o que entendeu e
+  pergunta o que falta uma vez; "Salvar" grava na planilha organizada.
+- **Arquivos:** a página, o módulo do assistente e os testes.
+- **Antes:** conferir a versão do Streamlit (regra 9) e pedir para instalar
+  (regra 11).
+- **Pronto quando:** "vendi um brinco para a vizinha, 5 reais, no pix" aparece
+  na planilha organizada.
+- **Requisito da vaga:** IA generativa (assistente); integração com APIs.
 
-- **O que fazer:** caixa "Conte a venda", o LLM organiza, a página mostra o
-  resultado em frases simples com "Salvar" e "Corrigir"; "Salvar" grava na
-  planilha organizada.
-- **Arquivos:** view, template e teste.
-- **Pronto quando:** uma venda escrita na página aparece na planilha
-  organizada.
-- **Requisito da vaga:** integração com sistemas e APIs.
-- **Tempo:** 10 min.
+### Tarefa 5: assistente para buscar uma venda
 
-### Tarefa 5: página para buscar uma venda
+- **O que fazer:** na mesma página, o Gemini tira da pergunta a palavra a
+  procurar, o código procura em todas as colunas e o assistente responde com
+  as vendas em frases simples.
+- **Arquivos:** o módulo da busca, a página e os testes.
+- **Pronto quando:** "cadê o rastreio do colar dourado da Ana?" mostra a venda
+  com o código AA123456789BR.
+- **Requisito da vaga:** dados não estruturados; Python.
 
-- **O que fazer:** uma caixa de busca por palavra (nome, pagamento, rastreio)
-  que mostra as vendas encontradas.
-- **Arquivos:** view, template e teste.
-- **Pronto quando:** buscar "AA123456789BR" mostra a venda do colar dourado da
-  Ana.
-- **Requisito da vaga:** Python.
-- **Tempo:** 5 min.
+### Ordem de corte (se ficar complexo)
 
-### Fim do MVP
+1. Na tarefa 4, gravar o que entendeu sem a pergunta do que falta.
+2. Na tarefa 5, buscar pela palavra digitada, sem o Gemini.
 
-Se estiver bom: tag `mvp-2h` e os horários de início e de fim no README.
+### Fim da versão mínima
 
-## Melhorias (depois do MVP, sem prazo)
+Se estiver bom: tag `mvp` no último commit da versão mínima.
 
-1. Tela de confirmação: a aba "Para conferir" vira uma página com "sim" e
-   "corrigir" para cada dúvida.
-2. Bot do Telegram: a Maria registra e busca pelo chat, inclusive com
-   pergunta livre ("quanto a Ana me pagou em setembro?").
-3. App na internet com link fixo (por exemplo, no Render), para ela não
-   depender de instalação.
-4. Entrar pelo Excel: ela continua anotando na planilha, e um botão
-   "organizar de novo" trata só as linhas novas.
+## Depois da versão mínima
+
+1. **Consulta completa (prioridade 1):** a Maria pergunta qualquer coisa da
+   tabela ("o João pagou como?", "quanto vendi em agosto?", "quem está me
+   devendo?"). O Gemini traduz a pergunta num pedido fixo (filtrar, somar,
+   contar, listar), validado pelo Pydantic, e o código executa.
+2. Docker, CI e uma PR por tarefa.
+3. Conferência guiada: ao abrir, o assistente pergunta à Maria, uma por uma,
+   cada dúvida da planilha antiga. Ela confirma, corrige ou escolhe "conferir
+   depois" (por exemplo, quando precisa olhar o extrato do Pix), e o que ela
+   responde atualiza a planilha organizada.
+4. App na internet com link fixo, para ela não depender de instalação.

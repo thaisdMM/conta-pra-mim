@@ -12,14 +12,37 @@ Nunca é alterada.
 **Planilha organizada**: a planilha nova, com os lançamentos antigos
 organizados e as vendas novas.
 
-**Campo escrito**: um campo que estava claro no lançamento e só mudou de
-formato.
+**Observação**: o que a Maria escreveu na coluna "obs". São palavras dela, lidas
+antes de qualquer outra regra. Exemplo: "pagou no pix" com o pagamento vazio
+quer dizer que o pagamento é pix, escrito por ela.
 
-**Campo deduzido**: um campo preenchido a partir de outras informações, com o
-motivo anotado. Exemplo: "ontem" virou a data das linhas vizinhas.
+**Campo escrito**: um campo que estava claro no lançamento ou na observação e só
+mudou de formato.
 
-**Campo que falta**: um campo que não dá para deduzir; fica vazio até a Maria
-dizer.
+**Campo deduzido**: um campo preenchido a partir de uma pista, sempre com aviso
+e com onde conferir. Exemplo: "hj" depois de uma venda de 10/09 virou 11/09,
+sem certeza.
 
-**Para conferir**: a lista, em frases simples, dos campos deduzidos e dos que
-faltam, para a Maria confirmar.
+**Campo a confirmar**: um campo que as pistas não resolvem. A Maria confere e
+diz. Exemplo: a data vazia entre 11/8 e 12/08.
+
+**Data fora do mês**: uma data cujo mês não é o da venda de cima nem o da venda
+de baixo. Exemplo: 14/09 entre 18/08 e 20/08. É sempre um campo a confirmar.
+
+**Onde conferir**: o lugar em que a Maria pode achar a resposta de um campo a
+confirmar ou deduzido: o extrato do Pix, a fatura ou a maquininha do cartão, a
+pessoa que está devendo. Venda em dinheiro não tem onde conferir.
+
+**Bandeira do cartão**: a marca do cartão (visa, master). Só existe em venda no
+cartão; no cartão sem marca escrita, é "bandeira não informada".
+
+**Não se aplica**: o campo não faz sentido para aquela venda, como o rastreio
+numa venda na loja ou pelo motoboy.
+
+**Não informado**: o campo pode existir para aquela venda, mas não foi escrito,
+como o rastreio de uma venda pelos correios sem código.
+
+**Frete**: o valor da entrega, separado do valor da venda.
+
+**Para conferir**: a lista, em frases simples, dos campos deduzidos e a
+confirmar, cada um com onde conferir.
