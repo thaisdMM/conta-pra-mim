@@ -94,6 +94,28 @@ defini a regra das datas fora da ordem. A Maria anota todo dia, uma linha
 abaixo da outra, então toda data que quebra a sequência vai para o relatório,
 da mais grave para a menos grave, mesmo quando o erro pode estar só no mês.
 
+### 6. A tarefa 3: a regra que já estava pronta
+
+No começo da tarefa 3, o Claude voltou a perguntar sobre regras que eu já
+tinha definido e que um rascunho já tinha conferido na planilha: a lista das
+outras segundas possíveis da linha 18 e o empate na segunda volta. Depois,
+propôs trocar a minha regra das vizinhas por uma janela de 10 linhas acima e
+abaixo. Tive de explicar de novo como a regra funciona: as três voltas vão
+tirando as linhas fora do lugar, e a data sai das vizinhas que sobram. Pedi
+que ele relesse o enunciado, que traz as duas pistas da regra: ela anota "uma
+linha abaixo da outra", e "às vezes esquece e o lançamento é do dia anterior".
+Recusei a janela, e a regra ficou como estava.
+
+Para mostrar a inferência, propus contar as datas escritas em dois blocos. Das
+linhas 2 a 43, 28 são de agosto, 7 de setembro (6, contando uma vez as linhas
+repetidas) e 2 de março; das linhas 44 a 73, as 29 são de setembro. Uma data
+sem número no meio do bloco de agosto, como a `segunda`, é de agosto. A conta
+ficou em `docs/regras-da-planilha.md`, seção 2.
+
+Também corrigi a minha lista de outras segundas: eu tinha posto 07/09 e 14/09
+porque li a venda seguinte como 15/09. Ficaram 17/08, a segunda seguinte, e
+07/09, a segunda mais perto da venda de 05/09 logo acima.
+
 ## Sugestões da IA
 
 | Sugestão da IA | Decisão | Motivo |
@@ -128,6 +150,10 @@ da mais grave para a menos grave, mesmo quando o erro pode estar só no mês.
 | Separar `credito 3x visa` sem marca na tabela e contar no relatório | Aceita | Ela escreveu os três dados, só que juntos; a marca de dúvida confundiria a Maria |
 | Anotar o limite da regra de ordem junto da regra, e não num ADR | Aceita | É uma regra de negócio, não de arquitetura; quem mudar a regra lê o limite no mesmo lugar |
 | Não mexer agora no leitor do Gemini da tarefa 1 e revisá-lo antes da fase do Gemini | Aceita | O Gemini vai ler uma frase da Maria, não uma linha da planilha; o pedido será refeito |
+| Achar o mês da `segunda` e desempatar a segunda volta por uma janela de 10 linhas acima e abaixo | Recusada | A minha regra das três voltas e das vizinhas já estava definida e conferida; o Claude insistiu em algo pronto, e tive de explicar de novo com o enunciado |
+| Desempatar a segunda volta tirando primeiro o trecho de cima | Aceita | É o que o rascunho conferido já fazia, e o resultado nesta planilha é o certo |
+| Uma ficha por lançamento, com cada campo pelo nome e o seu aviso, em arquivos novos (`ficha.py`, `datas.py`) | Aceita | O código antigo ligava listas paralelas pela posição; o antigo só sai na parte 3 |
+| Trocar "venda" por "lançamento" nas frases das datas, como pede o glossário | Recusada em parte | "Lançamento" é difícil para a Maria, e "vizinha" confunde com a cliente "a vizinha"; ficou "anotação", com "de cima" e "de baixo". O glossário estava atrasado e foi corrigido, em vez de o código seguir um termo antigo |
 
 ## Revisão do plano
 

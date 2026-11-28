@@ -15,7 +15,10 @@
   achados novos estão nos pontos 12 a 16. Regras de datas fora da ordem, da
   entrega e do relatório acrescentadas (`docs/regras-da-planilha.md`, seções
   2, 5 e 11).
-- Próxima: tarefa 3.
+- Tarefa 3, parte 1 (ficha por lançamento e datas): `src/desafio/ficha.py`,
+  `src/desafio/datas.py` e `src/desafio/listar_datas.py`, esperando a
+  revisão.
+- Próxima: tarefa 3, parte 2 (os outros campos).
 - Na nova conversa: ler `CLAUDE.md`, `CLAUDE.local.md`, este mapa,
   `enunciado.md` e `docs/regras-da-planilha.md`; mostrar o cartão e esperar o
   "ok".

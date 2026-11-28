@@ -24,15 +24,16 @@ e com onde conferir. Exemplo: "hj" depois de uma venda de 10/09 virou 11/09,
 sem certeza.
 
 **Campo a confirmar**: um campo que as pistas não resolvem e que não é data. A
-Maria confere quando quiser. Exemplo: a entrega vazia da linha 7.
+Maria confere quando quiser. Exemplo: a entrega vazia da linha 7. A data só
+fica a confirmar quando não há nenhuma data em volta para deduzir.
 
 **Data fora da ordem**: uma data que quebra a sequência das vizinhas, achada
 numa das três voltas: mês fora do período da planilha, mês diferente das datas
 vizinhas, dia fora da ordem no mesmo mês. Exemplo: 14/09 entre 18/08 e 20/08.
 Fica como escrita, com aviso.
 
-**Data duvidosa**: uma data deduzida. Fica marcada na tabela e explicada no
-relatório, com onde conferir.
+**Data duvidosa**: uma data deduzida ou fora da ordem. Fica marcada na tabela
+e explicada no relatório, com onde conferir.
 
 **Onde conferir**: o lugar em que a Maria pode achar a resposta de um campo a
 confirmar ou deduzido: o extrato do Pix, a fatura ou a maquininha do cartão, a

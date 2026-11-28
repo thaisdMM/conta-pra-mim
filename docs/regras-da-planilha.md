@@ -30,9 +30,26 @@ cansaria uma pessoa idosa, e ela deixaria de usar a ferramenta.
 | Março | Lida como dia/mês e marcada como a data mais fora do padrão. As duas são em dinheiro: não há registro onde conferir, só a memória da Maria | Linha 23 `12/3` e linha 31 `12 de marco` → 12/03/2026 |
 | Fora da ordem | Fica como escrita, marcada, numa das três voltas (abaixo) | Linha 25 `14/09/2026` entre 18/08 e 20/08 |
 | `ontem` e `hj` | Deduzidas pela venda vizinha, marcadas | Linha 8 `ontem` → 10/09/2026; linha 9 `hj` → 11/09/2026 |
-| Vazia entre dois dias seguidos | A data mais antiga das duas vizinhas, marcada. O enunciado diz que ela "às vezes esquece e o lançamento é do dia anterior" (seção 1) | Linha 14, entre 11/08 e 12/08 → 11/08/2026 |
+| Vazia no mesmo mês | A data mais antiga das duas vizinhas, marcada, mesmo quando os dias não são seguidos. O enunciado diz que ela "às vezes esquece e o lançamento é do dia anterior" (seção 1) | Linha 14, entre 11/08 e 12/08 → 11/08/2026 |
 | Vazia na virada do mês | O mês que começa depois das vizinhas de cima; o dia da venda logo abaixo; marcada | Linha 45: acima 29/08, 30/08, 31/08 (a linha 44, 12/09, é dia fora da ordem e não conta); abaixo 02/09, 03/09 → 02/09/2026 |
-| Dia da semana | A segunda-feira anterior às vendas vizinhas, marcada, com as outras segundas possíveis no relatório | Linha 18 `segunda`: vizinhas 11/08 (terça), 12/08 (quarta), 15/08 → 10/08/2026; também possíveis 17/08, 07/09, 14/09 |
+| Dia da semana | A segunda-feira anterior às vendas vizinhas, marcada, com as outras segundas possíveis no relatório | Linha 18 `segunda`: vizinhas 11/08 (terça), 12/08 (quarta), 15/08 → 10/08/2026; também possíveis 17/08 (a segunda seguinte) e 07/09 (a segunda mais perto de 05/09, as linhas 16 e 17, fora da ordem logo acima) |
+
+**De onde vem o mês das datas sem número.** O enunciado traz duas pistas
+(seção 1): ela anota "todo dia", "uma linha abaixo da outra", e "às vezes
+esquece e o lançamento é do dia anterior". Então as datas deveriam crescer de
+cima para baixo, e uma linha pode ser de um dia antes. A contagem das datas
+escritas mostra dois blocos:
+
+| Linhas | Agosto | Setembro | Março |
+| --- | --- | --- | --- |
+| 2 a 43 | 28 | 7 (6, contando uma vez as linhas 16 e 17, repetidas) | 2 |
+| 44 a 73 | 0 | 29 | 0 |
+
+Uma data sem número no meio de um bloco fica com o mês do bloco: a `segunda`
+da linha 18 é de agosto. A dúvida de setembro vai para o relatório, porque há
+uma venda de 05/09 logo acima. As exceções são `ontem` e `hj` (linhas 8 e 9):
+elas estão dentro do trecho de setembro das linhas 7 a 10 e saem da venda logo
+abaixo; o trecho inteiro vai para o relatório.
 
 **Fora da ordem.** O enunciado diz que "Todo dia ela abre uma planilha do Excel
 e anota, uma linha abaixo da outra". Uma data que quebra a sequência das
