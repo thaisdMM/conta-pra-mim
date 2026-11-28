@@ -10,8 +10,11 @@ arquivo envelhece e vira exatamente o erro que a regra 9 existe para evitar.
 ## Ler antes de cada tarefa
 
 - `pyproject.toml`: stack, ferramentas e versões declaradas.
-- `enunciado.md`: o que foi pedido.
+- `enunciado.md`: o que foi pedido, cópia fiel do PDF. Nunca resumir o
+  enunciado; citar a seção.
 - `docs/mapa.md`: decisões e tarefas aprovadas.
+- `docs/regras-da-planilha.md`: antes de tocar na planilha ou nas regras.
+- `GLOSSARY.md`: os termos do domínio.
 
 Ler só quando a tarefa tocar no assunto:
 

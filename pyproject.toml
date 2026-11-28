@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "google-genai>=3.6.1",
+    "openpyxl>=3.1.5",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
 ]
@@ -25,6 +26,7 @@ dev = [
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "types-openpyxl>=3.1.5.20261122",
 ]
 
 [tool.ruff]
