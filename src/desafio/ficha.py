@@ -28,7 +28,7 @@ class Volta(Enum):
     """As voltas que acham as datas fora da ordem, da mais grave para a menos."""
 
     MES_FORA_DO_PERIODO = "Mês fora do período da planilha"
-    MES_DIFERENTE_DAS_VIZINHAS = "Mês diferente das datas vizinhas"
+    MES_DIFERENTE_DAS_DATAS_EM_VOLTA = "Mês diferente das datas de cima e de baixo"
     DIA_FORA_DA_ORDEM = "Dia fora da ordem no mesmo mês"
 
 

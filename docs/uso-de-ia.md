@@ -154,6 +154,9 @@ porque li a venda seguinte como 15/09. Ficaram 17/08, a segunda seguinte, e
 | Desempatar a segunda volta tirando primeiro o trecho de cima | Aceita | É o que o rascunho conferido já fazia, e o resultado nesta planilha é o certo |
 | Uma ficha por lançamento, com cada campo pelo nome e o seu aviso, em arquivos novos (`ficha.py`, `datas.py`) | Aceita | O código antigo ligava listas paralelas pela posição; o antigo só sai na parte 3 |
 | Trocar "venda" por "lançamento" nas frases das datas, como pede o glossário | Recusada em parte | "Lançamento" é difícil para a Maria, e "vizinha" confunde com a cliente "a vizinha"; ficou "anotação", com "de cima" e "de baixo". O glossário estava atrasado e foi corrigido, em vez de o código seguir um termo antigo |
+| Na revisão que pedi de `datas.py`, juntar as funções repetidas e tirar sobras | Aceita | Menos complexidade desnecessária, mesma saída real |
+| Juntar os quatro leitores de data num só | Recusada | Prefiro funções pouco acopladas, que fazem uma coisa só e são mais fáceis de corrigir |
+| Tirar "vizinha" também do texto da volta | Aceita | Na planilha, "vizinha" é uma cliente |
 
 ## Revisão do plano
 

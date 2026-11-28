@@ -29,10 +29,10 @@ cansaria uma pessoa idosa, e ela deixaria de usar a ferramenta.
 | Duas leituras (dia/mês ou mês/dia) | Vale a leitura que cai em agosto ou setembro, os meses da planilha; marcada. Em todas essas datas, só uma leitura cai no mês 8 ou 9 | Linha 51 `9/5/26` → 05/09/2026; linha 6 `8/6/26` → 06/08/2026 |
 | Março | Lida como dia/mês e marcada como a data mais fora do padrão. As duas são em dinheiro: não há registro onde conferir, só a memória da Maria | Linha 23 `12/3` e linha 31 `12 de marco` → 12/03/2026 |
 | Fora da ordem | Fica como escrita, marcada, numa das três voltas (abaixo) | Linha 25 `14/09/2026` entre 18/08 e 20/08 |
-| `ontem` e `hj` | Deduzidas pela venda vizinha, marcadas | Linha 8 `ontem` → 10/09/2026; linha 9 `hj` → 11/09/2026 |
-| Vazia no mesmo mês | A data mais antiga das duas vizinhas, marcada, mesmo quando os dias não são seguidos. O enunciado diz que ela "às vezes esquece e o lançamento é do dia anterior" (seção 1) | Linha 14, entre 11/08 e 12/08 → 11/08/2026 |
-| Vazia na virada do mês | O mês que começa depois das vizinhas de cima; o dia da venda logo abaixo; marcada | Linha 45: acima 29/08, 30/08, 31/08 (a linha 44, 12/09, é dia fora da ordem e não conta); abaixo 02/09, 03/09 → 02/09/2026 |
-| Dia da semana | A segunda-feira anterior às vendas vizinhas, marcada, com as outras segundas possíveis no relatório | Linha 18 `segunda`: vizinhas 11/08 (terça), 12/08 (quarta), 15/08 → 10/08/2026; também possíveis 17/08 (a segunda seguinte) e 07/09 (a segunda mais perto de 05/09, as linhas 16 e 17, fora da ordem logo acima) |
+| `ontem` e `hj` | Deduzidas pela venda logo abaixo, marcadas | Linha 8 `ontem` → 10/09/2026; linha 9 `hj` → 11/09/2026 |
+| Vazia no mesmo mês | A data mais antiga das duas em volta (a de cima e a de baixo), marcada, mesmo quando os dias não são seguidos. O enunciado diz que ela "às vezes esquece e o lançamento é do dia anterior" (seção 1) | Linha 14, entre 11/08 e 12/08 → 11/08/2026 |
+| Vazia na virada do mês | O mês que começa depois das datas de cima; o dia da venda logo abaixo; marcada | Linha 45: acima 29/08, 30/08, 31/08 (a linha 44, 12/09, é dia fora da ordem e não conta); abaixo 02/09, 03/09 → 02/09/2026 |
+| Dia da semana | A segunda-feira anterior às vendas de cima e de baixo, marcada, com as outras segundas possíveis no relatório | Linha 18 `segunda`: em volta, 11/08 (terça), 12/08 (quarta), 15/08 → 10/08/2026; também possíveis 17/08 (a segunda seguinte) e 07/09 (a segunda mais perto de 05/09, as linhas 16 e 17, fora da ordem logo acima) |
 
 **De onde vem o mês das datas sem número.** O enunciado traz duas pistas
 (seção 1): ela anota "todo dia", "uma linha abaixo da outra", e "às vezes
@@ -53,15 +53,15 @@ abaixo; o trecho inteiro vai para o relatório.
 
 **Fora da ordem.** O enunciado diz que "Todo dia ela abre uma planilha do Excel
 e anota, uma linha abaixo da outra". Uma data que quebra a sequência das
-vizinhas pode estar errada, até no mês, e vai para o relatório. As datas são
+datas de cima e de baixo pode estar errada, até no mês, e vai para o relatório. As datas são
 olhadas em três voltas, da mais grave para a menos grave. As linhas achadas
-numa volta deixam de contar como vizinhas nas voltas seguintes e nas regras
-que usam vizinhas, como a da linha 18:
+numa volta deixam de contar como datas em volta nas voltas seguintes e nas
+regras que usam as datas de cima e de baixo, como a da linha 18:
 
 1. **Mês fora do período da planilha**: fora de agosto e setembro. Linhas 23
    e 31.
-2. **Mês diferente das datas vizinhas**: um trecho de datas de um mês entre
-   vizinhas do outro mês. Linhas 7 a 10, 16 e 17, 25, 27 e 33. As linhas 8 e 9,
+2. **Mês diferente das datas de cima e de baixo**: um trecho de datas de um
+   mês entre datas do outro mês. Linhas 7 a 10, 16 e 17, 25, 27 e 33. As linhas 8 e 9,
    deduzidas pelo trecho 7 a 10, vão junto.
 3. **Dia fora da ordem no mesmo mês**: uma data que não fica entre a de cima e
    a de baixo. Linhas 12, 44, 48, 52, 66 e 70.
@@ -70,7 +70,7 @@ Toda data dessas fica como escrita, marcada como duvidosa. A virada de mês
 normal, como 31/08 seguida de 02/09, não entra.
 
 **Limites desta regra.** A regra só percebe uma data que quebra a sequência das
-vizinhas. Um trecho longo com o mesmo mês errado em todas as linhas passa sem
+datas de cima e de baixo. Um trecho longo com o mesmo mês errado em todas as linhas passa sem
 aviso; só a Maria, o extrato do Pix ou a maquininha confirmam. As voltas foram
 conferidas nesta planilha: com outros dados, a lista de linhas muda, e a regra
 precisa ser conferida de novo.

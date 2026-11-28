@@ -3,15 +3,16 @@
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
+from itertools import groupby
 
 from desafio.ficha import Aviso, DataOrganizada, Volta
 
 ANO_DA_PLANILHA = 2026
 MESES_DA_PLANILHA = (8, 9)
+MESES_DA_PLANILHA_EM_TEXTO = "agosto ou setembro"
 DATA_ISO = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
-DATA_COM_ANO = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})")
-DATA_SEM_ANO = re.compile(r"(\d{1,2})/(\d{1,2})")
+DATA_COM_BARRAS = re.compile(r"(\d{1,2})/(\d{1,2})(?:/(\d{4}|\d{2}))?")
 DATA_POR_EXTENSO = re.compile(r"(\d{1,2}) de (\w+)")
 NOMES_DOS_MESES = (
     "janeiro",
@@ -129,7 +130,7 @@ def motivo_das_leituras(texto: str, leituras: Sequence[date], escolhida: date) -
         A frase com as duas leituras e a escolhida.
     """
     outras = " ou ".join(formatar(leitura) for leitura in leituras)
-    meses = meses_da_planilha_em_texto()
+    meses = MESES_DA_PLANILHA_EM_TEXTO
     if escolhida.month in MESES_DA_PLANILHA:
         return (
             f"A data {texto} pode ser {outras}. Ficou {formatar(escolhida)}, "
@@ -139,18 +140,6 @@ def motivo_das_leituras(texto: str, leituras: Sequence[date], escolhida: date) -
         f"A data {texto} pode ser {outras}. Nenhuma cai em {meses}, "
         f"os meses da planilha; ficou {formatar(escolhida)}, lida como dia/mês."
     )
-
-
-def meses_da_planilha_em_texto() -> str:
-    """Escreve os meses da planilha por extenso, para as frases.
-
-    Returns:
-        Os nomes dos meses de MESES_DA_PLANILHA, como "agosto ou setembro".
-    """
-    nomes = [NOMES_DOS_MESES[mes - 1] for mes in MESES_DA_PLANILHA]
-    if len(nomes) == 1:
-        return nomes[0]
-    return f"{', '.join(nomes[:-1])} ou {nomes[-1]}"
 
 
 def ler_data_iso(texto: str) -> DataLida | None:
@@ -173,33 +162,6 @@ def ler_data_iso(texto: str) -> DataLida | None:
     return DataLida(data, Aviso(tipo="escrito", motivo=motivo))
 
 
-def ler_data_com_ano(texto: str) -> DataLida | None:
-    """Lê uma data com ano, como 17/08/2026 ou 8/16/26.
-
-    Args:
-        texto: A data como ela escreveu, sem espaços nas pontas.
-
-    Returns:
-        A data, escrita quando só há uma leitura e deduzida quando há duas; ou
-        None se o texto não está nesse formato.
-    """
-    achado = DATA_COM_ANO.fullmatch(texto)
-    if achado is None:
-        return None
-    ano = int(achado[3])
-    if ano < 100:
-        ano += 2000
-    leituras = leituras_possiveis(int(achado[1]), int(achado[2]), ano)
-    if not leituras:
-        return None
-    escolhida = escolher_leitura(leituras)
-    if len(leituras) == 1:
-        motivo = f"A data estava escrita como {texto}; só mudou o formato."
-        return DataLida(escolhida, Aviso(tipo="escrito", motivo=motivo))
-    motivo = motivo_das_leituras(texto, leituras, escolhida)
-    return DataLida(escolhida, Aviso(tipo="deduzido", motivo=motivo))
-
-
 def motivo_do_ano(texto: str) -> str:
     """Explica o ano posto numa data escrita sem ano.
 
@@ -215,27 +177,33 @@ def motivo_do_ano(texto: str) -> str:
     )
 
 
-def ler_data_sem_ano(texto: str) -> DataLida | None:
-    """Lê uma data sem ano, como 28/08 ou 4/8.
+def ler_data_com_barras(texto: str) -> DataLida | None:
+    """Lê uma data com barras, com ano (17/08/2026, 8/16/26) ou sem (28/08).
 
     Args:
         texto: A data como ela escreveu, sem espaços nas pontas.
 
     Returns:
-        A data deduzida com o ano da planilha, ou None se o texto não está
-        nesse formato.
+        A data escrita quando tem ano e uma leitura só; deduzida quando falta o
+        ano ou há duas leituras; ou None se o texto não está nesse formato.
     """
-    achado = DATA_SEM_ANO.fullmatch(texto)
+    achado = DATA_COM_BARRAS.fullmatch(texto)
     if achado is None:
         return None
-    leituras = leituras_possiveis(int(achado[1]), int(achado[2]), ANO_DA_PLANILHA)
+    ano = ANO_DA_PLANILHA if achado[3] is None else int(achado[3])
+    if ano < 100:
+        ano += 2000
+    leituras = leituras_possiveis(int(achado[1]), int(achado[2]), ano)
     if not leituras:
         return None
     escolhida = escolher_leitura(leituras)
-    motivo = motivo_do_ano(texto)
+    motivos = [] if achado[3] else [motivo_do_ano(texto)]
     if len(leituras) > 1:
-        motivo = f"{motivo} {motivo_das_leituras(texto, leituras, escolhida)}"
-    return DataLida(escolhida, Aviso(tipo="deduzido", motivo=motivo))
+        motivos.append(motivo_das_leituras(texto, leituras, escolhida))
+    if not motivos:
+        motivo = f"A data estava escrita como {texto}; só mudou o formato."
+        return DataLida(escolhida, Aviso(tipo="escrito", motivo=motivo))
+    return DataLida(escolhida, Aviso(tipo="deduzido", motivo=" ".join(motivos)))
 
 
 def ler_data_por_extenso(texto: str) -> DataLida | None:
@@ -268,7 +236,7 @@ def ler_data(texto: str) -> DataLida | None:
         A data lida, ou None quando o texto não traz uma data, como "ontem".
     """
     limpo = texto.strip()
-    for ler in (ler_data_iso, ler_data_com_ano, ler_data_sem_ano, ler_data_por_extenso):
+    for ler in (ler_data_iso, ler_data_com_barras, ler_data_por_extenso):
         if (lida := ler(limpo)) is not None:
             return lida
     return None
@@ -297,17 +265,14 @@ def trechos_do_mesmo_mes(datas: Mapping[int, date]) -> list[list[int]]:
     Returns:
         Os trechos, na ordem da planilha, cada um com as suas linhas.
     """
-    trechos: list[list[int]] = []
-    for linha in sorted(datas):
-        if trechos and datas[trechos[-1][-1]].month == datas[linha].month:
-            trechos[-1].append(linha)
-        else:
-            trechos.append([linha])
-    return trechos
+    return [
+        list(trecho)
+        for _, trecho in groupby(sorted(datas), key=lambda linha: datas[linha].month)
+    ]
 
 
-def achar_mes_diferente_das_vizinhas(datas: Mapping[int, date]) -> list[int]:
-    """Acha os trechos de um mês entre vizinhas do outro mês (segunda volta).
+def achar_mes_diferente_das_datas_em_volta(datas: Mapping[int, date]) -> list[int]:
+    """Acha os trechos de um mês entre datas do outro mês (segunda volta).
 
     Tira primeiro o trecho mais curto (no empate, o de cima) e olha de novo,
     até não sobrar nenhum.
@@ -353,14 +318,10 @@ def achar_dia_fora_da_ordem(datas: Mapping[int, date]) -> list[int]:
     while True:
         linhas = sorted(restantes)
         rodada = [
-            linhas[posicao]
-            for posicao in range(1, len(linhas) - 1)
-            if restantes[linhas[posicao - 1]] <= restantes[linhas[posicao + 1]]
-            and not (
-                restantes[linhas[posicao - 1]]
-                <= restantes[linhas[posicao]]
-                <= restantes[linhas[posicao + 1]]
-            )
+            linha
+            for cima, linha, baixo in zip(linhas, linhas[1:], linhas[2:])
+            if restantes[cima] <= restantes[baixo]
+            and not restantes[cima] <= restantes[linha] <= restantes[baixo]
         ]
         if not rodada:
             return sorted(achadas)
@@ -372,7 +333,7 @@ def achar_dia_fora_da_ordem(datas: Mapping[int, date]) -> list[int]:
 def achar_fora_da_ordem(datas: Mapping[int, date]) -> dict[int, Volta]:
     """Passa as três voltas, da mais grave para a menos grave.
 
-    As linhas achadas numa volta não contam como vizinhas nas voltas seguintes.
+    As linhas achadas numa volta não contam como datas em volta nas voltas seguintes.
 
     Args:
         datas: As datas lidas, pelo número da linha.
@@ -384,7 +345,10 @@ def achar_fora_da_ordem(datas: Mapping[int, date]) -> dict[int, Volta]:
     restantes = dict(datas)
     for volta, achar in (
         (Volta.MES_FORA_DO_PERIODO, achar_mes_fora_do_periodo),
-        (Volta.MES_DIFERENTE_DAS_VIZINHAS, achar_mes_diferente_das_vizinhas),
+        (
+            Volta.MES_DIFERENTE_DAS_DATAS_EM_VOLTA,
+            achar_mes_diferente_das_datas_em_volta,
+        ),
         (Volta.DIA_FORA_DA_ORDEM, achar_dia_fora_da_ordem),
     ):
         for linha in achar(restantes):
@@ -393,39 +357,27 @@ def achar_fora_da_ordem(datas: Mapping[int, date]) -> dict[int, Volta]:
     return voltas
 
 
-def data_acima(linha: int, datas: Mapping[int, date]) -> tuple[int, date] | None:
-    """Acha a data mais perto acima da linha.
+def data_acima_e_abaixo(
+    linha: int, datas: Mapping[int, date]
+) -> tuple[tuple[int, date] | None, tuple[int, date] | None]:
+    """Acha a data mais perto acima e a mais perto abaixo da linha.
 
     Args:
         linha: O número da linha.
         datas: As datas que podem ser usadas, pelo número da linha.
 
     Returns:
-        O número da linha e a data, ou None se não há data acima.
+        A de cima e a de baixo, cada uma com o número da linha, ou None.
     """
-    acima = [numero for numero in datas if numero < linha]
-    if not acima:
-        return None
-    return max(acima), datas[max(acima)]
+    acima = max((numero for numero in datas if numero < linha), default=None)
+    abaixo = min((numero for numero in datas if numero > linha), default=None)
+    return (
+        None if acima is None else (acima, datas[acima]),
+        None if abaixo is None else (abaixo, datas[abaixo]),
+    )
 
 
-def data_abaixo(linha: int, datas: Mapping[int, date]) -> tuple[int, date] | None:
-    """Acha a data mais perto abaixo da linha.
-
-    Args:
-        linha: O número da linha.
-        datas: As datas que podem ser usadas, pelo número da linha.
-
-    Returns:
-        O número da linha e a data, ou None se não há data abaixo.
-    """
-    abaixo = [numero for numero in datas if numero > linha]
-    if not abaixo:
-        return None
-    return min(abaixo), datas[min(abaixo)]
-
-
-def sem_vizinhas(texto: str) -> DataOrganizada:
+def sem_datas_em_volta(texto: str) -> DataOrganizada:
     """Monta a data de uma linha sem nenhuma data em volta.
 
     Args:
@@ -438,75 +390,41 @@ def sem_vizinhas(texto: str) -> DataOrganizada:
     return DataOrganizada(valor="", aviso=Aviso(tipo="a confirmar", motivo=motivo))
 
 
-def deduzir_hoje(
-    linha: int,
-    texto: str,
-    todas: Mapping[int, date],
-    voltas: Mapping[int, Volta],
-) -> DataOrganizada:
-    """Deduz "hj" pela data logo abaixo.
+def deduzir_pela_de_baixo(
+    linha: int, texto: str, todas: Mapping[int, date], dias_antes: int
+) -> tuple[date, int, str] | None:
+    """Deduz "hj" (0 dias antes) ou "ontem" (1 dia antes) pela data logo abaixo.
 
     Args:
         linha: O número da linha.
         texto: O que ela escreveu na data.
-        todas: Todas as datas, até as fora da ordem, pelo número da linha.
-        voltas: A volta de cada linha fora da ordem.
+        todas: Todas as datas, até as fora da ordem e as já deduzidas.
+        dias_antes: Quantos dias antes da data de baixo.
 
     Returns:
-        A data de baixo, com a volta dela.
+        A data, a linha de baixo e o motivo; ou None se não há data abaixo.
     """
-    abaixo = data_abaixo(linha, todas)
+    _, abaixo = data_acima_e_abaixo(linha, todas)
     if abaixo is None:
-        return sem_vizinhas(texto)
+        return None
     numero, data = abaixo
+    deduzida = data - timedelta(days=dias_antes)
+    if dias_antes == 0:
+        explicacao = f"a data da anotação logo abaixo (linha {numero})"
+    else:
+        explicacao = (
+            f"o dia antes da anotação logo abaixo ({formatar(data)}, linha {numero})"
+        )
     motivo = (
-        f'Ela escreveu "{texto.strip()}". Ficou {formatar(data)}, a data da '
-        f"anotação logo abaixo (linha {numero})."
+        f'Ela escreveu "{texto.strip()}". Ficou {formatar(deduzida)}, {explicacao}.'
     )
-    return DataOrganizada(
-        valor=formatar(data),
-        aviso=Aviso(tipo="deduzido", motivo=motivo),
-        volta=voltas.get(numero),
-    )
-
-
-def deduzir_ontem(
-    linha: int,
-    texto: str,
-    todas: Mapping[int, date],
-    voltas: Mapping[int, Volta],
-) -> DataOrganizada:
-    """Deduz "ontem" como o dia antes da data logo abaixo.
-
-    Args:
-        linha: O número da linha.
-        texto: O que ela escreveu na data.
-        todas: Todas as datas, até as fora da ordem e o "hj" já deduzido.
-        voltas: A volta de cada linha fora da ordem.
-
-    Returns:
-        O dia antes da data de baixo, com a volta dela.
-    """
-    abaixo = data_abaixo(linha, todas)
-    if abaixo is None:
-        return sem_vizinhas(texto)
-    numero, data = abaixo
-    dia_antes = data - timedelta(days=1)
-    motivo = (
-        f'Ela escreveu "{texto.strip()}". Ficou {formatar(dia_antes)}, o dia '
-        f"antes da anotação logo abaixo ({formatar(data)}, linha {numero})."
-    )
-    return DataOrganizada(
-        valor=formatar(dia_antes),
-        aviso=Aviso(tipo="deduzido", motivo=motivo),
-        volta=voltas.get(numero),
-    )
+    return deduzida, numero, motivo
 
 
 def deduzir_data_vazia(
     linha: int, texto: str, validas: Mapping[int, date]
 ) -> DataOrganizada:
-    """Deduz a data de uma linha sem data pelas vizinhas.
+    """Deduz a data de uma linha sem data pelas datas de cima e de baixo.
 
     No mesmo mês, fica a mais antiga das duas; na virada do mês, a de baixo.
 
@@ -518,18 +436,17 @@ def deduzir_data_vazia(
     Returns:
         A data deduzida.
     """
-    acima = data_acima(linha, validas)
-    abaixo = data_abaixo(linha, validas)
+    acima, abaixo = data_acima_e_abaixo(linha, validas)
     inicio = (
         "Estava sem data."
         if not texto.strip()
         else f'Não deu para ler a data "{texto.strip()}".'
     )
-    vizinha = acima if acima is not None else abaixo
-    if vizinha is None:
-        return sem_vizinhas(texto)
+    mais_perto = acima if acima is not None else abaixo
+    if mais_perto is None:
+        return sem_datas_em_volta(texto)
     if acima is None or abaixo is None:
-        numero, data = vizinha
+        numero, data = mais_perto
         motivo = f"{inicio} Ficou {formatar(data)}, a data mais perto (linha {numero})."
     elif acima[1].month == abaixo[1].month:
         data = min(acima[1], abaixo[1])
@@ -586,11 +503,11 @@ def deduzir_dia_da_semana(
     validas: Mapping[int, date],
     todas: Mapping[int, date],
 ) -> DataOrganizada:
-    """Deduz um dia da semana, como "segunda", pelas vizinhas.
+    """Deduz um dia da semana, como "segunda", pelas datas de cima e de baixo.
 
-    Fica o dia da semana antes da vizinha mais antiga. Entram como outras
+    Fica o dia da semana antes da mais antiga das duas. Entram como outras
     possíveis: o mesmo dia da semana seguinte e, para cada data fora da ordem
-    entre as vizinhas, o dia da semana mais perto dela.
+    entre elas, o dia da semana mais perto dela.
 
     Args:
         linha: O número da linha.
@@ -603,29 +520,28 @@ def deduzir_dia_da_semana(
     """
     dia_da_semana = DIAS_DA_SEMANA[texto.strip().lower()]
     nome = NOMES_DOS_DIAS[dia_da_semana]
-    acima = data_acima(linha, validas)
-    abaixo = data_abaixo(linha, validas)
-    vizinhas = [vizinha for vizinha in (acima, abaixo) if vizinha is not None]
-    if not vizinhas:
-        return sem_vizinhas(texto)
-    mais_antiga = min(data for _, data in vizinhas)
+    acima, abaixo = data_acima_e_abaixo(linha, validas)
+    em_volta = [data for data in (acima, abaixo) if data is not None]
+    if not em_volta:
+        return sem_datas_em_volta(texto)
+    mais_antiga = min(data for _, data in em_volta)
     escolhida = dia_da_semana_ate(mais_antiga, dia_da_semana)
     seguinte = escolhida + timedelta(days=7)
     primeira = acima[0] if acima else linha
     ultima = abaixo[0] if abaixo else linha
     perto_das_fora: dict[date, date] = {}
     for numero in sorted(todas):
-        if primeira < numero < ultima and numero not in validas:
+        if primeira < numero < ultima:
             possivel = dia_da_semana_mais_perto(todas[numero], dia_da_semana)
             if possivel not in (escolhida, seguinte, *perto_das_fora):
                 perto_das_fora[possivel] = todas[numero]
-    outras = sorted({seguinte, *perto_das_fora})
-    vizinhas_em_texto = " e ".join(
-        f"{formatar(data)}, linha {numero}" for numero, data in vizinhas
+    outras = sorted([seguinte, *perto_das_fora])
+    datas_em_volta_em_texto = " e ".join(
+        f"{formatar(data)}, linha {numero}" for numero, data in em_volta
     )
     motivo = (
         f'Ela escreveu "{texto.strip()}". Ficou {formatar(escolhida)}, a '
-        f"{nome} antes das anotações de cima e de baixo ({vizinhas_em_texto}): "
+        f"{nome} antes das anotações de cima e de baixo ({datas_em_volta_em_texto}): "
         f"às vezes a anotação é do dia anterior. Também pode ser {formatar(seguinte)}, "
         f"a {nome} seguinte."
     )
@@ -664,30 +580,25 @@ def deduzir_hoje_e_ontem(
     for linha in sorted(textos, reverse=True):
         palavra = textos[linha].strip().lower()
         if palavra in PALAVRAS_DE_HOJE:
-            deduzida = deduzir_hoje(linha, textos[linha], datas, voltas_com_deduzidas)
+            achada = deduzir_pela_de_baixo(linha, textos[linha], datas, 0)
         elif palavra in PALAVRAS_DE_ONTEM:
-            deduzida = deduzir_ontem(linha, textos[linha], datas, voltas_com_deduzidas)
+            achada = deduzir_pela_de_baixo(linha, textos[linha], datas, 1)
         else:
             continue
-        deduzidas[linha] = deduzida
-        if deduzida.valor:
-            datas[linha] = datetime.strptime(deduzida.valor, "%d/%m/%Y").date()
-        if deduzida.volta is not None:
-            voltas_com_deduzidas[linha] = deduzida.volta
+        if achada is None:
+            deduzidas[linha] = sem_datas_em_volta(textos[linha])
+            continue
+        data, numero, motivo = achada
+        volta = voltas_com_deduzidas.get(numero)
+        deduzidas[linha] = DataOrganizada(
+            valor=formatar(data),
+            aviso=Aviso(tipo="deduzido", motivo=motivo),
+            volta=volta,
+        )
+        datas[linha] = data
+        if volta is not None:
+            voltas_com_deduzidas[linha] = volta
     return deduzidas
-
-
-def organizar_data_lida(lida: DataLida, volta: Volta | None) -> DataOrganizada:
-    """Monta a data organizada de uma data que a regra leu.
-
-    Args:
-        lida: A data lida.
-        volta: A volta em que a data foi achada fora da ordem, se foi.
-
-    Returns:
-        A data organizada, como lida.
-    """
-    return DataOrganizada(valor=formatar(lida.data), aviso=lida.aviso, volta=volta)
 
 
 def organizar_datas(textos: Mapping[int, str]) -> dict[int, DataOrganizada]:
@@ -712,11 +623,11 @@ def organizar_datas(textos: Mapping[int, str]) -> dict[int, DataOrganizada]:
     voltas = achar_fora_da_ordem(todas)
     validas = {linha: data for linha, data in todas.items() if linha not in voltas}
     organizadas = {
-        linha: organizar_data_lida(lida, voltas.get(linha))
+        linha: DataOrganizada(formatar(lida.data), lida.aviso, voltas.get(linha))
         for linha, lida in lidas.items()
     }
     organizadas.update(deduzir_hoje_e_ontem(textos, todas, voltas))
-    for linha in sorted(textos):
+    for linha in textos:
         if linha in organizadas:
             continue
         palavra = textos[linha].strip().lower()

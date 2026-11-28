@@ -27,9 +27,9 @@ sem certeza.
 Maria confere quando quiser. Exemplo: a entrega vazia da linha 7. A data só
 fica a confirmar quando não há nenhuma data em volta para deduzir.
 
-**Data fora da ordem**: uma data que quebra a sequência das vizinhas, achada
-numa das três voltas: mês fora do período da planilha, mês diferente das datas
-vizinhas, dia fora da ordem no mesmo mês. Exemplo: 14/09 entre 18/08 e 20/08.
+**Data fora da ordem**: uma data que quebra a sequência das datas de cima e
+de baixo, achada numa das três voltas: mês fora do período da planilha, mês
+diferente das datas de cima e de baixo, dia fora da ordem no mesmo mês. Exemplo: 14/09 entre 18/08 e 20/08.
 Fica como escrita, com aviso.
 
 **Data duvidosa**: uma data deduzida ou fora da ordem. Fica marcada na tabela

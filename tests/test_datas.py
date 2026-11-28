@@ -4,7 +4,7 @@ from desafio.datas import (
     ANO_DA_PLANILHA,
     achar_dia_fora_da_ordem,
     achar_fora_da_ordem,
-    achar_mes_diferente_das_vizinhas,
+    achar_mes_diferente_das_datas_em_volta,
     achar_mes_fora_do_periodo,
     ler_data,
     organizar_datas,
@@ -115,14 +115,14 @@ def test_segunda_volta_acha_o_trecho_de_outro_mes() -> None:
     """Duas datas de setembro entre datas de agosto são achadas juntas."""
     datas = datas_do_ano_da_planilha({2: (10, 8), 3: (5, 9), 4: (5, 9), 5: (11, 8)})
 
-    assert achar_mes_diferente_das_vizinhas(datas) == [3, 4]
+    assert achar_mes_diferente_das_datas_em_volta(datas) == [3, 4]
 
 
 def test_segunda_volta_nao_acha_a_virada_do_mes() -> None:
     """A passagem normal de agosto para setembro não é achada."""
     datas = datas_do_ano_da_planilha({2: (30, 8), 3: (31, 8), 4: (2, 9), 5: (3, 9)})
 
-    assert achar_mes_diferente_das_vizinhas(datas) == []
+    assert achar_mes_diferente_das_datas_em_volta(datas) == []
 
 
 def test_data_certa_entre_duas_erradas_nao_e_achada() -> None:
@@ -131,7 +131,7 @@ def test_data_certa_entre_duas_erradas_nao_e_achada() -> None:
         {2: (17, 8), 3: (18, 8), 4: (14, 9), 5: (20, 8), 6: (15, 9), 7: (21, 8)}
     )
 
-    assert achar_mes_diferente_das_vizinhas(datas) == [4, 6]
+    assert achar_mes_diferente_das_datas_em_volta(datas) == [4, 6]
 
 
 def test_terceira_volta_acha_o_dia_fora_da_ordem() -> None:
@@ -141,7 +141,7 @@ def test_terceira_volta_acha_o_dia_fora_da_ordem() -> None:
     assert achar_dia_fora_da_ordem(datas) == [3]
 
 
-def test_terceira_volta_nao_acha_a_vizinha_de_uma_data_achada() -> None:
+def test_terceira_volta_nao_acha_a_data_logo_abaixo_de_uma_achada() -> None:
     """A data logo abaixo de um dia fora da ordem não é achada junto."""
     datas = datas_do_ano_da_planilha({2: (3, 9), 3: (16, 9), 4: (4, 9), 5: (5, 9)})
 
@@ -165,7 +165,7 @@ def test_voltas_vao_da_mais_grave_para_a_menos_grave() -> None:
 
     assert achar_fora_da_ordem(datas) == {
         3: Volta.MES_FORA_DO_PERIODO,
-        5: Volta.MES_DIFERENTE_DAS_VIZINHAS,
+        5: Volta.MES_DIFERENTE_DAS_DATAS_EM_VOLTA,
         7: Volta.DIA_FORA_DA_ORDEM,
     }
 
@@ -220,14 +220,14 @@ def test_hj_vai_junto_com_o_trecho_fora_da_ordem() -> None:
     """O "hj" deduzido de um trecho fora da ordem leva a volta dele."""
     datas = organizar_datas(TRECHO_DE_SETEMBRO_COM_HJ_E_ONTEM)
 
-    assert datas[5].volta == Volta.MES_DIFERENTE_DAS_VIZINHAS
+    assert datas[5].volta == Volta.MES_DIFERENTE_DAS_DATAS_EM_VOLTA
 
 
 def test_ontem_vai_junto_com_o_trecho_fora_da_ordem() -> None:
     """O "ontem" deduzido de um trecho fora da ordem leva a volta dele."""
     datas = organizar_datas(TRECHO_DE_SETEMBRO_COM_HJ_E_ONTEM)
 
-    assert datas[4].volta == Volta.MES_DIFERENTE_DAS_VIZINHAS
+    assert datas[4].volta == Volta.MES_DIFERENTE_DAS_DATAS_EM_VOLTA
 
 
 def test_data_vazia_entre_dois_dias_fica_com_o_mais_antigo() -> None:
@@ -244,8 +244,8 @@ def test_data_vazia_na_virada_do_mes_fica_com_a_de_baixo() -> None:
     assert datas[4].valor == "02/09/2026"
 
 
-def test_data_vazia_nao_usa_a_vizinha_fora_da_ordem() -> None:
-    """Uma data vazia logo abaixo de um dia fora da ordem usa a vizinha de antes."""
+def test_data_vazia_nao_usa_a_data_fora_da_ordem() -> None:
+    """Uma data vazia logo abaixo de um dia fora da ordem usa a data de antes dele."""
     datas = organizar_datas(
         {2: "10/08", 3: "11/08", 4: "28/08", 5: "", 6: "12/08", 7: "13/08"}
     )
@@ -253,7 +253,7 @@ def test_data_vazia_nao_usa_a_vizinha_fora_da_ordem() -> None:
     assert datas[5].valor == "11/08/2026"
 
 
-def test_segunda_fica_com_a_segunda_antes_das_vizinhas() -> None:
+def test_segunda_fica_com_a_segunda_antes_das_datas_em_volta() -> None:
     """A "segunda" entre 12/08 e 15/08 fica 10/08/2026."""
     datas = organizar_datas(
         {2: "11/8", 3: "2026-08-12", 4: "05/09/2026", 5: "segunda", 6: "15/08"}
@@ -278,7 +278,7 @@ def test_segunda_sem_data_fora_da_ordem_traz_so_a_seguinte() -> None:
     assert datas[3].outras_possiveis == ("17/08/2026",)
 
 
-def test_data_sem_nenhuma_vizinha_fica_a_confirmar() -> None:
+def test_data_sem_nenhuma_data_em_volta_fica_a_confirmar() -> None:
     """Uma data vazia sem nenhuma data na planilha fica vazia, a confirmar."""
     datas = organizar_datas({2: ""})
 
