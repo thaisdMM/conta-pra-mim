@@ -127,8 +127,9 @@ Duas colunas: **Entrega ou loja** (Loja ou Entrega) e **Como entregou**
 
 ## 6. Lançamentos que não são venda
 
-- Linha 33, compra de estoque, e linha 52, devolução: ficam na planilha, numa
-  lista própria, fora do total de vendas.
+- Linha 33, compra de estoque, e linha 52, devolução: ficam na tabela com a
+  coluna Tipo (Compra de estoque, Devolução), fora do total de vendas. As
+  outras linhas são Venda.
 - Linhas 16 e 17, iguais em tudo: a Maria confirma se é uma venda ou duas.
 
 ## 7. Valor e frete
@@ -136,13 +137,15 @@ Duas colunas: **Entrega ou loja** (Loja ou Entrega) e **Como entregou**
 - Valor com frete escrito junto → valor da venda e frete em campos separados.
   Linha 19 `35+12 frete` → valor R$ 35,00, frete R$ 12,00. Para a Maria: "R$
   35,00 da venda, mais R$ 12,00 de frete, total R$ 47,00".
-- Valor vazio → não deduzido. Quando todas as outras vendas do mesmo produto
-  têm o mesmo valor, a mensagem sugere esse valor, e a Maria confirma.
-  Linha 55, presilha para Camila, em dinheiro: as outras 4 presilhas custam R$
-  15,00.
+- Valor vazio, com todas as outras vendas do mesmo produto no mesmo valor →
+  esse valor, deduzido e explicado no relatório. Linha 55, presilha para
+  Camila, em dinheiro: as outras 4 presilhas custam R$ 15,00 → R$ 15,00.
+- Valor vazio, com valores diferentes nas outras vendas do mesmo produto →
+  não deduzido, a confirmar; a mensagem lista os valores.
 
-> Esta venda está sem valor: presilha para Camila, em dinheiro. As suas outras
-> presilhas custam R$ 15,00. Podemos colocar R$ 15,00?
+> Esta venda estava sem valor: presilha para Camila, em dinheiro. Coloquei
+> R$ 15,00, o valor de todas as suas outras presilhas. Venda em dinheiro não
+> tem onde conferir.
 
 ## 8. Pra quem
 
@@ -178,8 +181,8 @@ mesmo mês", os outros campos e, no fim, "O que eu só separei". Na última part
 entra o que ela escreveu junto e o código separou, como `credito 3x visa`
 (linha 21) → crédito, Visa, 3 vezes. Na tabela, esses campos ficam sem marca.
 
-Colunas: Data · Data duvidosa · Produto · Pra quem · Valor · Frete · Como
-pagou · Bandeira do cartão · Vezes · Entrega ou loja · Como entregou ·
-Rastreio · Observação · Linha original. Os valores são os da tela: Pix,
-Dinheiro, Cartão de crédito, Cartão de débito, Fiado; Loja ou Entrega;
-Correios, Sedex, Motoboy, Outra.
+Colunas: Data · Data duvidosa · Tipo · Produto · Pra quem · Valor · Frete ·
+Como pagou · Bandeira do cartão · Vezes · Entrega ou loja · Como entregou ·
+Rastreio · Observação · Linha original. Os valores são os da tela: Venda,
+Compra de estoque ou Devolução; Pix, Dinheiro, Cartão de crédito, Cartão de
+débito, Fiado; Loja ou Entrega; Correios, Sedex, Motoboy, Outra.

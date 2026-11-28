@@ -1,6 +1,5 @@
 """A ficha de um lançamento: cada campo da linha pelo nome, com o seu aviso."""
 
-from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -8,20 +7,18 @@ from typing import Literal
 
 from openpyxl import load_workbook
 
-TipoDoAviso = Literal["escrito", "deduzido", "a confirmar"]
+TipoDoAviso = Literal["escrito", "separado", "deduzido", "a confirmar"]
 
 COLUNA_DA_DATA = "data"
-COLUNAS_DOS_CAMPOS = {
-    "produto": "oq vendeu",
-    "pra_quem": "pra quem",
-    "valor": "valor",
-    "como_pagou": "como pagou",
-    "cartao": "cartao",
-    "vezes": "vezes",
-    "entrega_ou_loja": "entrega ou loja",
-    "rastreio": "rastreio",
-    "observacao": "obs",
-}
+COLUNA_DO_PRODUTO = "oq vendeu"
+COLUNA_DE_PRA_QUEM = "pra quem"
+COLUNA_DO_VALOR = "valor"
+COLUNA_DE_COMO_PAGOU = "como pagou"
+COLUNA_DO_CARTAO = "cartao"
+COLUNA_DAS_VEZES = "vezes"
+COLUNA_DA_ENTREGA = "entrega ou loja"
+COLUNA_DO_RASTREIO = "rastreio"
+COLUNA_DA_OBSERVACAO = "obs"
 
 
 class Volta(Enum):
@@ -37,7 +34,8 @@ class Aviso:
     """De onde veio o valor de um campo.
 
     Attributes:
-        tipo: "escrito", "deduzido" ou "a confirmar".
+        tipo: "escrito", "separado" (escrito junto e separado pelo código, sem
+            marca na tabela), "deduzido" ou "a confirmar".
         motivo: Uma frase simples dizendo de onde veio o valor.
         onde_conferir: O lugar em que a Maria pode achar a resposta.
     """
@@ -107,13 +105,16 @@ class Ficha:
         linha: O número da linha no Excel.
         original: O texto de cada coluna, como a Maria escreveu.
         data: A data organizada.
+        tipo: Venda, Compra de estoque ou Devolução.
         produto: O que foi vendido.
         pra_quem: Para quem foi vendido.
-        valor: Quanto foi.
+        valor: Quanto foi, sem o frete.
+        frete: O valor da entrega.
         como_pagou: A forma de pagamento.
-        cartao: A bandeira do cartão.
+        bandeira_do_cartao: A bandeira do cartão.
         vezes: Em quantas vezes.
-        entrega_ou_loja: Se foi entregue ou na loja.
+        entrega_ou_loja: Loja ou Entrega.
+        como_entregou: Correios, Sedex, Motoboy ou "não se aplica".
         rastreio: O código de rastreio.
         observacao: A observação da Maria.
     """
@@ -121,13 +122,16 @@ class Ficha:
     linha: int
     original: dict[str, str]
     data: DataOrganizada
+    tipo: CampoOrganizado
     produto: CampoOrganizado
     pra_quem: CampoOrganizado
     valor: CampoOrganizado
+    frete: CampoOrganizado
     como_pagou: CampoOrganizado
-    cartao: CampoOrganizado
+    bandeira_do_cartao: CampoOrganizado
     vezes: CampoOrganizado
     entrega_ou_loja: CampoOrganizado
+    como_entregou: CampoOrganizado
     rastreio: CampoOrganizado
     observacao: CampoOrganizado
 
@@ -166,35 +170,3 @@ def campo_como_escrito(texto: str) -> CampoOrganizado:
     return CampoOrganizado(
         valor=texto, aviso=Aviso(tipo="escrito", motivo="Como ela escreveu.")
     )
-
-
-def montar_ficha(linha: LinhaOriginal, data: DataOrganizada) -> Ficha:
-    """Monta a ficha de uma linha, com a data já organizada.
-
-    Args:
-        linha: A linha original.
-        data: A data organizada da linha.
-
-    Returns:
-        A ficha, com os outros campos como ela escreveu.
-    """
-    campos = {
-        nome: campo_como_escrito(linha.colunas.get(coluna, ""))
-        for nome, coluna in COLUNAS_DOS_CAMPOS.items()
-    }
-    return Ficha(linha=linha.linha, original=dict(linha.colunas), data=data, **campos)
-
-
-def montar_fichas(
-    linhas: Sequence[LinhaOriginal], datas: Mapping[int, DataOrganizada]
-) -> list[Ficha]:
-    """Monta uma ficha por linha, na ordem da planilha.
-
-    Args:
-        linhas: As linhas originais.
-        datas: A data organizada de cada linha, pelo número da linha.
-
-    Returns:
-        As fichas.
-    """
-    return [montar_ficha(linha, datas[linha.linha]) for linha in linhas]

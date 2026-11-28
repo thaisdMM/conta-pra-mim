@@ -19,7 +19,15 @@
   `src/desafio/ficha.py`, `src/desafio/datas.py` e
   `src/desafio/listar_datas.py`, revista e simplificada (funções repetidas
   juntas; "vizinha" saiu dos nomes, porque na planilha é uma cliente).
-- Próxima: tarefa 3, parte 2 (os outros campos).
+- Feito: tarefa 3, parte 2 (os outros campos): pagamento, entrega, valor e
+  frete, pra quem, produto e a coluna Tipo (Venda, Compra de estoque,
+  Devolução), cada um no seu módulo em `src/desafio/`; as fichas são montadas
+  em `src/desafio/organizar.py`. O valor vazio passou a ser deduzido quando
+  todas as outras vendas do produto têm o mesmo valor. O script que mostra as
+  fichas agora é `src/desafio/listar_fichas.py`. O `VALOR` antigo de
+  `src/desafio/regras.py` continua sem o sinal de menos: sai na parte 3; o
+  novo, em `src/desafio/valor.py`, já aceita.
+- Próxima: tarefa 3, parte 3 (o relatório, a gravação e a limpeza do Gemini).
 - Na nova conversa: ler `CLAUDE.md`, `CLAUDE.local.md`, este mapa,
   `enunciado.md` e `docs/regras-da-planilha.md`; mostrar o cartão e esperar o
   "ok".
@@ -59,6 +67,8 @@ pronto. A bagunça nasce de escrever tudo à mão, e os botões tiram essa causa
 | Entrega | Duas colunas: "Entrega ou loja" e "Como entregou" (Correios, Sedex, Motoboy, Outra) | Uma coluna com Loja e os jeitos de entregar juntos |
 | Relatório | Aba "Para conferir" na planilha organizada, por gravidade, com "O que eu só separei" no fim | Documento à parte (dois arquivos para ela guardar) |
 | Estrutura do código da tarefa 3 | Uma ficha por lançamento, com cada campo e o seu aviso; uma função por regra | Remendar as listas paralelas do código antigo |
+| Lançamentos que não são venda | Coluna "Tipo" na mesma tabela (Venda, Compra de estoque, Devolução) | Aba própria; duas tabelas na mesma aba |
+| Valor vazio | O valor das outras vendas do produto, deduzido, quando todas têm o mesmo valor; com valores diferentes, a confirmar | Deixar vazio e só sugerir o valor no relatório |
 
 ## Pontos para o code review
 

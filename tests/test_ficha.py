@@ -2,7 +2,7 @@ from pathlib import Path
 
 from openpyxl import Workbook
 
-from desafio.ficha import Aviso, DataOrganizada, LinhaOriginal, ler_linhas, montar_ficha
+from desafio.ficha import ler_linhas
 
 CABECALHO = ["data", "oq vendeu", "entrega ou loja"]
 
@@ -16,13 +16,6 @@ def criar_original(caminho: Path, linhas: list[list[str | None]]) -> None:
     for linha in linhas:
         aba.append(linha)
     pasta.save(caminho)
-
-
-def data_escrita() -> DataOrganizada:
-    """Monta uma data escrita para as fichas de teste."""
-    return DataOrganizada(
-        valor="04/08/2026", aviso=Aviso(tipo="escrito", motivo="Escrita.")
-    )
 
 
 def test_ler_linhas_deixa_de_fora_a_linha_vazia(tmp_path: Path) -> None:
@@ -58,33 +51,3 @@ def test_ler_linhas_deixa_de_fora_a_linha_so_com_espacos(tmp_path: Path) -> None
     criar_original(caminho, [["04/08/2026", "anel", "loja"], [" ", None, None]])
 
     assert [linha.linha for linha in ler_linhas(caminho)] == [2]
-
-
-def test_ficha_guarda_a_data_organizada() -> None:
-    """A ficha leva a data organizada que recebeu."""
-    linha = LinhaOriginal(2, {"data": "04/08/2026", "oq vendeu": "anel"})
-
-    assert montar_ficha(linha, data_escrita()).data == data_escrita()
-
-
-def test_ficha_guarda_o_campo_como_ela_escreveu() -> None:
-    """O produto entra na ficha como ela escreveu, marcado como escrito."""
-    linha = LinhaOriginal(2, {"data": "04/08/2026", "oq vendeu": "brinc argola"})
-
-    produto = montar_ficha(linha, data_escrita()).produto
-
-    assert (produto.valor, produto.aviso.tipo) == ("brinc argola", "escrito")
-
-
-def test_ficha_guarda_o_texto_original_de_cada_coluna() -> None:
-    """A ficha guarda o texto original de todas as colunas da linha."""
-    colunas = {"data": "4/8", "oq vendeu": "colar"}
-
-    assert montar_ficha(LinhaOriginal(3, colunas), data_escrita()).original == colunas
-
-
-def test_ficha_com_coluna_que_falta_fica_vazia() -> None:
-    """Uma coluna que não existe na linha entra vazia na ficha."""
-    linha = LinhaOriginal(2, {"data": "04/08/2026"})
-
-    assert montar_ficha(linha, data_escrita()).rastreio.valor == ""

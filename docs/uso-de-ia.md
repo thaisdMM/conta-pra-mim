@@ -157,6 +157,8 @@ porque li a venda seguinte como 15/09. Ficaram 17/08, a segunda seguinte, e
 | Na revisão que pedi de `datas.py`, juntar as funções repetidas e tirar sobras | Aceita | Menos complexidade desnecessária, mesma saída real |
 | Juntar os quatro leitores de data num só | Recusada | Prefiro funções pouco acopladas, que fazem uma coisa só e são mais fáceis de corrigir |
 | Tirar "vizinha" também do texto da volta | Aceita | Na planilha, "vizinha" é uma cliente |
+| Lançamentos que não são venda numa coluna "Tipo", na mesma tabela | Aceita | Pensei em duas tabelas na mesma aba, mas cada venda nova teria de entrar entre elas; com a coluna, a tela soma só as vendas e a busca acha a devolução |
+| Regra anterior: valor vazio fica vazio, só com a sugestão do valor das outras vendas do produto | Mudada por mim | Ideia minha: quando todas as outras vendas do produto têm o mesmo valor, o valor é deduzido e marcado, como as datas; com valores diferentes, fica a confirmar |
 
 ## Revisão do plano
 
