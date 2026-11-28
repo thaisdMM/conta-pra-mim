@@ -17,28 +17,38 @@ campo escrito.
 
 ## 2. Datas
 
+Toda data deduzida fica marcada como duvidosa e vai para o relatório pronto,
+com o motivo e onde conferir. A Maria não recebe uma pergunta para cada
+dúvida: ela corrige na tabela quando quiser. Uma pergunta para cada dúvida
+cansaria uma pessoa idosa, e ela deixaria de usar a ferramenta.
+
 | Caso | Regra | Exemplo |
 | --- | --- | --- |
 | Uma leitura só | Campo escrito, só muda o formato | Linha 5 `2026-08-06` → 06/08/2026 |
-| Sem ano | Deduzido como 2026 (todas as datas com ano são de 2026), com aviso | Linha 12 `28/08` → 28/08/2026 |
-| Ambígua (dia/mês ou mês/dia) | Deduzida pela leitura que cai no mês das vizinhas, a confirmar | Linha 51 `9/5/26`, abaixo de `2026-09-05` → 05/09/2026 |
-| Fora do mês | A confirmar, com a data das vizinhas | Linha 25 `14/09/2026` entre 18/08 e 20/08 |
-| `ontem` e `hj` | Deduzidas pela venda vizinha, com aviso de que não é certeza | Linha 8 `ontem` → 10/09/2026; linha 9 `hj` → 11/09/2026 |
-| Vazia, dia da semana | Não deduzida: a confirmar | Linha 14 vazia; linha 18 `segunda` |
+| Sem ano | Deduzido como 2026 (todas as datas com ano são de 2026), marcada | Linha 12 `28/08` → 28/08/2026 |
+| Duas leituras (dia/mês ou mês/dia) | Vale a leitura que cai em agosto ou setembro, os meses da planilha; marcada. Em todas essas datas, só uma leitura cai no mês 8 ou 9 | Linha 51 `9/5/26` → 05/09/2026; linha 6 `8/6/26` → 06/08/2026 |
+| Março | Lida como dia/mês e marcada como a data mais fora do padrão. As duas são em dinheiro: não há registro onde conferir, só a memória da Maria | Linha 23 `12/3` e linha 31 `12 de marco` → 12/03/2026 |
+| Fora da ordem | Fica como escrita, com aviso | Linha 25 `14/09/2026` entre 18/08 e 20/08 |
+| `ontem` e `hj` | Deduzidas pela venda vizinha, marcadas | Linha 8 `ontem` → 10/09/2026; linha 9 `hj` → 11/09/2026 |
+| Vazia entre dois dias seguidos | A data mais antiga das duas vizinhas, marcada. O enunciado diz que ela "às vezes esquece e o lançamento é do dia anterior" (seção 1) | Linha 14, entre 11/08 e 12/08 → 11/08/2026 |
+| Vazia na virada do mês | O mês que começa depois das vizinhas de cima; o dia da venda logo abaixo; marcada | Linha 45: acima 29/08, 30/08, 31/08; abaixo 02/09, 03/09 → 02/09/2026 |
+| Dia da semana | A segunda-feira anterior às vendas vizinhas, marcada, com as outras segundas possíveis no relatório | Linha 18 `segunda`: vizinhas 11/08 (terça), 12/08 (quarta), 15/08 → 10/08/2026; também possíveis 17/08, 07/09, 14/09 |
 
-**Fora do mês**: o mês da data não é o da venda de cima nem o da venda de baixo
-(a mais próxima que tem data). A virada de mês normal, como 31/08 seguida de
-02/09, não entra.
+**Fora da ordem**: uma data de agosto ou setembro cujo mês não é o da venda de
+cima nem o da venda de baixo (a mais próxima que tem data). A virada de mês
+normal, como 31/08 seguida de 02/09, não entra. As linhas 16 e 17 (05/09,
+iguais em tudo) estão fora da ordem e ficam de fora quando se procuram as
+vizinhas da linha 18.
 
 Mensagem de exemplo, linha 14:
 
-> Esta venda está sem data: bolsa pequena para Helena, R$ 120,00, no Pix. Ela
-> está entre uma venda de 11/08 e uma de 12/08. Você pode conferir a data no
-> extrato do Pix.
+> Esta venda estava sem data: bolsa pequena para Helena, R$ 120,00, no Pix.
+> Coloquei 11/08, porque ela está entre uma venda de 11/08 e uma de 12/08.
+> Você pode conferir a data no extrato do Pix.
 
 ## 3. Onde conferir
 
-Toda data ou campo a confirmar diz onde a Maria pode achar a resposta, pela
+Toda data deduzida e todo campo a confirmar diz onde a Maria pode achar a resposta, pela
 forma de pagamento:
 
 | Pagamento | Onde conferir |

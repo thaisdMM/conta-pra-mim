@@ -1,5 +1,93 @@
 # Uso de IA no desafio
 
+Este registro conta como as decisões do projeto foram tomadas e onde a IA
+entrou. O enunciado pede para explicar, "se usou inteligência artificial, onde
+concordou ou discordou dela" (`enunciado.md`, seção 6).
+
+## As ferramentas
+
+- **Claude Code**: escreve o código, os testes e a documentação. Fez comigo
+  rodadas de perguntas (com a skill `grill-with-docs` no começo) e
+  conferiu os fatos na planilha e no enunciado.
+- **Gemini**: dentro do projeto, organiza um lançamento da planilha a partir
+  de texto livre. Fora do projeto, usei para pesquisar soluções simples em
+  Python que trabalham com planilhas do Excel.
+
+O Claude propõe e escreve; as decisões são minhas. As seções abaixo dizem, em
+cada fase, quem levantou cada ideia.
+
+## Como o projeto mudou
+
+### 1. O primeiro plano
+
+Fizemos rodadas de perguntas com a skill `grill-with-docs`. Delas saiu o
+primeiro mapa: um assistente de chat em que a Maria escreve a venda do jeito
+dela e o LLM traduz. Aceitei umas sugestões e recusei outras (tabela
+"Sugestões da IA", abaixo).
+
+### 2. A revisão do plano
+
+O código entregava uma planilha organizada que não era real: datas ambíguas
+lidas por palpite e respostas do Gemini que mudavam a cada execução. Parei o
+código e questionei o plano: se a conversa não tinha ficado viciada, se os
+dados estavam sendo olhados e se o que estávamos entregando ajudava a Maria.
+
+Pedi a contagem da planilha original e propus as regras de negócio de
+pagamento, cartão, entrega e rastreio. Recusei deduzir datas sem pista. As
+regras foram reescritas em `docs/regras-da-planilha.md` (resumo em "Revisão
+do plano", no fim deste arquivo).
+
+### 3. A tela: uma solução mais simples
+
+O plano ainda era o assistente de chat. Questionei se ele resolvia o problema
+da Maria: ela anota mal porque digita tudo à mão, e no chat ela continua
+digitando. O enunciado pede algo "o mais rápido e prático possível para ela"
+e que ela consiga "usar sozinha". O Claude tinha concordado com o chat e não
+tinha proposto um caminho mais simples.
+
+Antes de levar a pergunta ao Claude, pesquisei com o Gemini soluções simples
+em Python que usam planilhas do Excel, para uma pessoa idosa. O Gemini
+sugeriu Streamlit, NiceGUI e Gradio, com o Streamlit como o caminho mais
+rápido, e lembrou que, para esse público, valem poucos botões, letras grandes
+e um fluxo guiado. Levei a pergunta ao Claude, que listou opções (Streamlit,
+Tkinter, listas de escolha no próprio Excel) e também recomendou o Streamlit,
+com uma tela de botões. Escolhi essa tela, pedi uma maquete e a
+testei no celular.
+
+Na maquete, pedi:
+
+- o total vendido num período;
+- um jeito de escrever um produto que não está nos botões;
+- um campo de observação;
+- letra maior, produtos em ordem alfabética e opções uma embaixo da outra,
+  para ela ver que há mais escolhas.
+
+O assistente de IA ficou como melhoria, depois da versão mínima.
+
+### 4. As datas: deduzir e avisar, sem perguntar
+
+Minha ideia inicial era perguntar à Maria cada data duvidosa. Revi: uma
+pergunta para cada dúvida cansa uma pessoa idosa, e ela deixaria de usar a
+ferramenta. Decidi deduzir as datas com regras fixas, marcar cada uma como
+duvidosa e entregar o relatório pronto, com onde conferir (extrato do Pix,
+maquininha). Ela corrige quando quiser.
+
+As regras são minhas; o Claude conferiu cada uma na planilha.
+
+| Minha regra | O que a conferência mostrou |
+| --- | --- |
+| Data com duas leituras: vale a que cai em agosto ou setembro, os meses da planilha | Em todas essas datas, só uma leitura cai no mês 8 ou 9; nenhuma empata |
+| As datas de março (`12/3`, `12 de marco`) vão no relatório como as mais fora do padrão | As duas são em dinheiro: não há extrato onde conferir |
+| Linha 14, sem data, entre 11/08 e 12/08: 11/08 | O Claude corrigiu a citação: o enunciado diz que ela "**às vezes** esquece e o lançamento é do dia anterior", não "geralmente" |
+| Linha 18, `segunda`: a segunda anterior às vendas vizinhas de agosto, 10/08 | Li a venda de baixo como 15/09; o Claude mostrou que era 15/08. Ele sugeriu 07/09; recusei, porque as vizinhas são de agosto |
+| Linha 45, sem data: setembro, porque agosto já tinha acabado | Para o dia, aceitei a sugestão do Claude: 02/09, a data da venda logo abaixo |
+
+Num caso real, essas datas seriam conferidas numa conversa com a Maria. Aqui,
+sem essa conversa, deduzi com regra fixa e deixei tudo marcado e explicado,
+para não pôr um dado errado sem aviso nas contas do mês dela.
+
+## Sugestões da IA
+
 | Sugestão da IA | Decisão | Motivo |
 | --- | --- | --- |
 | Medir a duração da chamada em `verificar_llm.py` com `time.perf_counter()` em vez de `time.time()` | Aceita | `perf_counter` não é afetado por ajustes no relógio do computador e é mais preciso |
@@ -18,9 +106,12 @@
 | Deduzir `ontem`, `hj` e `segunda` pelas vendas vizinhas | Aceita em parte | `ontem` e `hj` são deduzidas com aviso; `segunda` não, porque a venda de baixo é de agosto e a de cima, de setembro |
 | Escrever "não tem cartão" na bandeira das vendas em pix ou dinheiro | Recusada | A pessoa não pagou no cartão, o que é diferente de não ter cartão; ficou "não foi no cartão" |
 | Contar "13 voltas no tempo" nas datas | Recusada | O número saiu das datas já transformadas pelo código; na planilha original, com as datas de leitura única, a volta é uma só |
-| Usar o resumo `enunciado.md` como fonte do desafio | Recusada | O resumo omitia frases do PDF, como o objetivo; virou uma cópia fiel do PDF |
+| Usar o resumo `enunciado.md` como fonte do desafio | Recusada | Percebi que o resumo omitia frases do PDF, como o objetivo, e pedi a cópia fiel do PDF |
 | Streamlit no lugar de Django para a página | Aceita | O assistente precisa de uma caixa de chat, que o Streamlit já traz pronta; no Django, o chat seria feito à mão |
 | Só a busca por palavra na versão mínima | Aceita com ressalva | Resolve o exemplo do enunciado, mas não o problema inteiro; a consulta completa é a prioridade 1 depois da versão mínima |
+| A `segunda` da linha 18 como 07/09 | Recusada | As vendas vizinhas são de agosto: ficou 10/08, marcada como duvidosa |
+| Pôr na maquete a caixa de chat com o Gemini, para comparar as telas | Adiada | O Gemini é a fase seguinte; primeiro a tela simples precisa resolver sozinha |
+| Aviso de que, publicada no Streamlit Community Cloud, a tela pode perder o arquivo gravado | Aceita | Na versão mínima, ela usa no computador ou no celular pelo Wi-Fi da loja, e o arquivo fica gravado; onde gravar na nuvem é o primeiro passo depois, com cuidado com os dados das clientes |
 
 ## Revisão do plano
 
