@@ -26,9 +26,10 @@ sem certeza.
 **Campo a confirmar**: um campo que as pistas não resolvem e que não é data. A
 Maria confere quando quiser. Exemplo: a entrega vazia da linha 7.
 
-**Data fora da ordem**: uma data de agosto ou setembro cujo mês não é o da venda
-de cima nem o da venda de baixo. Exemplo: 14/09 entre 18/08 e 20/08. Fica como
-escrita, com aviso.
+**Data fora da ordem**: uma data que quebra a sequência das vizinhas, achada
+numa das três voltas: mês fora do período da planilha, mês diferente das datas
+vizinhas, dia fora da ordem no mesmo mês. Exemplo: 14/09 entre 18/08 e 20/08.
+Fica como escrita, com aviso.
 
 **Data duvidosa**: uma data deduzida. Fica marcada na tabela e explicada no
 relatório, com onde conferir.
@@ -41,7 +42,8 @@ pessoa que está devendo. Venda em dinheiro não tem onde conferir.
 cartão; no cartão sem marca escrita, é "bandeira não informada".
 
 **Não se aplica**: o campo não faz sentido para aquela venda, como o rastreio
-numa venda na loja ou pelo motoboy.
+numa venda na loja, pelo motoboy ou entregue de outro jeito, e o "como
+entregou" numa venda na loja.
 
 **Não informado**: o campo pode existir para aquela venda, mas não foi escrito,
 como o rastreio de uma venda pelos correios sem código.

@@ -10,9 +10,12 @@
 - Regras das datas revistas: toda data é deduzida, marcada e explicada no
   relatório, sem perguntas para a Maria (`docs/regras-da-planilha.md`, seção
   2).
-- Próxima: code review da branch `feat/organizar-planilha` contra
-  `docs/regras-da-planilha.md`, usando a lista "Pontos para o code review";
-  depois, a tarefa 3.
+- Feito: code review da branch `feat/organizar-planilha` contra
+  `docs/regras-da-planilha.md`. Os 11 pontos abaixo foram confirmados, e os
+  achados novos estão nos pontos 12 a 16. Regras de datas fora da ordem, da
+  entrega e do relatório acrescentadas (`docs/regras-da-planilha.md`, seções
+  2, 5 e 11).
+- Próxima: tarefa 3.
 - Na nova conversa: ler `CLAUDE.md`, `CLAUDE.local.md`, este mapa,
   `enunciado.md` e `docs/regras-da-planilha.md`; mostrar o cartão e esperar o
   "ok".
@@ -48,6 +51,10 @@ pronto. A bagunça nasce de escrever tudo à mão, e os botões tiram essa causa
 | Gravar | Na planilha organizada, no computador da loja; no celular, pelo Wi-Fi da loja | Nuvem na versão mínima (o arquivo pode se perder; dados das clientes pedem cuidado) |
 | Docker, CI, uma PR por tarefa | Depois da versão mínima | Dentro da versão mínima (atrasou o que a Maria usa) |
 | Frete | Valor do produto e frete em campos separados, com aviso | Um valor total com o frete na observação |
+| Datas fora da ordem | Três voltas por gravidade; as linhas achadas deixam de contar como vizinhas; todas avisadas | Avisar só a linha que destoa das duas vizinhas (alarme falso na linha 26; o trecho das linhas 7 a 10 sem aviso) |
+| Entrega | Duas colunas: "Entrega ou loja" e "Como entregou" (Correios, Sedex, Motoboy, Outra) | Uma coluna com Loja e os jeitos de entregar juntos |
+| Relatório | Aba "Para conferir" na planilha organizada, por gravidade, com "O que eu só separei" no fim | Documento à parte (dois arquivos para ela guardar) |
+| Estrutura do código da tarefa 3 | Uma ficha por lançamento, com cada campo e o seu aviso; uma função por regra | Remendar as listas paralelas do código antigo |
 
 ## Pontos para o code review
 
@@ -75,6 +82,20 @@ regras novas (detalhes em `docs/regras-da-planilha.md`):
     março marcado como o mais fora do padrão; linha 14 → 11/08; linha 18 →
     10/08; linha 45 → 02/09; toda dedução marcada, sem perguntas.
 
+Achados novos do code review:
+
+12. `src/desafio/regras.py`, `VALOR`: não aceita o sinal de menos, e a linha
+    52 (`-40`) vira "Quanto foi?".
+13. As mensagens "Qual é o dia?" e "Quanto foi?" (`regras.py`) perguntam à
+    Maria; pelas regras novas, o relatório explica e não pergunta.
+14. Linha 21, `credito 3x visa` em "como pagou": separar em crédito, Visa e 3
+    vezes, sem marca na tabela, e registrar em "O que eu só separei".
+15. Datas fora da ordem em três voltas, entrega em duas colunas e a aba "Para
+    conferir" com os nomes novos (`docs/regras-da-planilha.md`, seções 2, 5 e
+    11).
+16. No código, "venda" onde o glossário diz "lançamento" e "falta" onde diz "a
+    confirmar".
+
 ## Tarefas da versão mínima
 
 Cada tarefa: cartão, aprovação, código, execução real, revisão, commit.
@@ -94,8 +115,10 @@ Cada tarefa: cartão, aprovação, código, execução real, revisão, commit.
 
 - **O que fazer:** a tela da maquete, com testes. Registrar: botões de
   produto (ordem alfabética, preço sugerido, "Outro"), data (hoje, ontem,
-  calendário), pagamento (bandeira e vezes só no cartão), entrega (rastreio só
-  nos correios), observação, resumo antes de salvar. Consultar: busca em todas
+  calendário), pagamento (bandeira e vezes só no cartão), Loja ou Entrega (na
+  entrega, Correios, Sedex, Motoboy ou Outra, com campo para escrever; rastreio
+  só em Correios e Sedex), observação, resumo antes de salvar. Os nomes das
+  colunas e dos valores são os de `docs/regras-da-planilha.md`, seção 11. Consultar: busca em todas
   as colunas, tabela corrigível com data, valor em reais e pagamento em lista,
   e "Quanto vendi" por mês ou por datas.
 - **Ajustes vistos no celular:** letra maior; opções uma embaixo da outra,
@@ -127,7 +150,11 @@ Se estiver bom: tag `mvp` no último commit da versão mínima.
 3. Gemini: "conte a venda" preenche os botões; perguntas como "quanto vendi
    em agosto?" viram um pedido fixo (filtrar, somar, contar, listar), validado
    pelo Pydantic, e o código executa; testar a fala (`accept_audio` da caixa
-   de chat).
+   de chat). Antes, revisar `src/desafio/leitor_llm.py` e
+   `src/desafio/venda.py` (tarefa 1): foram feitos para organizar uma linha da
+   planilha antiga, com as regras antigas (origem "falta", entrega numa coluna
+   só, datas pelas vizinhas, `credito 3x visa` como deduzido). Ficam o limite
+   de tempo, os erros, a validação com Pydantic e a temperatura 0.
 4. Aparência: tema, cores, uma pergunta por vez.
 5. Docker e CI.
 6. Talvez: site em FastAPI com deploy na nuvem.

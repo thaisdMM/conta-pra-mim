@@ -86,6 +86,14 @@ Num caso real, essas datas seriam conferidas numa conversa com a Maria. Aqui,
 sem essa conversa, deduzi com regra fixa e deixei tudo marcado e explicado,
 para não pôr um dado errado sem aviso nas contas do mês dela.
 
+### 5. O code review com as regras novas
+
+O code review comparou o código da planilha com as regras novas: o código
+seguia as regras antigas, e quase todos os exemplos saíam errados. Na revisão,
+defini a regra das datas fora da ordem. A Maria anota todo dia, uma linha
+abaixo da outra, então toda data que quebra a sequência vai para o relatório,
+da mais grave para a menos grave, mesmo quando o erro pode estar só no mês.
+
 ## Sugestões da IA
 
 | Sugestão da IA | Decisão | Motivo |
@@ -112,6 +120,14 @@ para não pôr um dado errado sem aviso nas contas do mês dela.
 | A `segunda` da linha 18 como 07/09 | Recusada | As vendas vizinhas são de agosto: ficou 10/08, marcada como duvidosa |
 | Pôr na maquete a caixa de chat com o Gemini, para comparar as telas | Adiada | O Gemini é a fase seguinte; primeiro a tela simples precisa resolver sozinha |
 | Aviso de que, publicada no Streamlit Community Cloud, a tela pode perder o arquivo gravado | Aceita | Na versão mínima, ela usa no computador ou no celular pelo Wi-Fi da loja, e o arquivo fica gravado; onde gravar na nuvem é o primeiro passo depois, com cuidado com os dados das clientes |
+| Tirar as linhas já achadas antes de olhar as vizinhas de novo, para a linha 26 não virar alarme falso | Aceita | Juntei com a minha ideia de olhar primeiro os casos mais graves: três voltas, da mais grave para a menos grave |
+| Não avisar as datas fora da ordem dentro do mesmo mês, para não encher o relatório | Recusada | Ela anota todo dia, uma linha abaixo da outra; um dia fora da ordem pode ser um mês escrito errado, e toda linha duvidosa vai para o relatório |
+| Nomes das voltas presos aos meses, como "Mês fora de agosto e setembro" | Aceita em parte | No projeto, "Mês fora do período da planilha", que vale para outros dados; para a Maria, "Datas fora de agosto e setembro" |
+| Entrega numa coluna só, com Loja, Correios, Sedex, Motoboy e Outra | Recusada | Duas colunas, "Entrega ou loja" e "Como entregou", como ela já anota |
+| Rastreio "não informado" quando a entrega for Outra | Recusada | Só Correios e Sedex costumam ter código; Motoboy e Outra ficam "não se aplica" |
+| Separar `credito 3x visa` sem marca na tabela e contar no relatório | Aceita | Ela escreveu os três dados, só que juntos; a marca de dúvida confundiria a Maria |
+| Anotar o limite da regra de ordem junto da regra, e não num ADR | Aceita | É uma regra de negócio, não de arquitetura; quem mudar a regra lê o limite no mesmo lugar |
+| Não mexer agora no leitor do Gemini da tarefa 1 e revisá-lo antes da fase do Gemini | Aceita | O Gemini vai ler uma frase da Maria, não uma linha da planilha; o pedido será refeito |
 
 ## Revisão do plano
 

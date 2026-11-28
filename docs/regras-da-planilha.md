@@ -28,17 +28,35 @@ cansaria uma pessoa idosa, e ela deixaria de usar a ferramenta.
 | Sem ano | Deduzido como 2026 (todas as datas com ano são de 2026), marcada | Linha 12 `28/08` → 28/08/2026 |
 | Duas leituras (dia/mês ou mês/dia) | Vale a leitura que cai em agosto ou setembro, os meses da planilha; marcada. Em todas essas datas, só uma leitura cai no mês 8 ou 9 | Linha 51 `9/5/26` → 05/09/2026; linha 6 `8/6/26` → 06/08/2026 |
 | Março | Lida como dia/mês e marcada como a data mais fora do padrão. As duas são em dinheiro: não há registro onde conferir, só a memória da Maria | Linha 23 `12/3` e linha 31 `12 de marco` → 12/03/2026 |
-| Fora da ordem | Fica como escrita, com aviso | Linha 25 `14/09/2026` entre 18/08 e 20/08 |
+| Fora da ordem | Fica como escrita, marcada, numa das três voltas (abaixo) | Linha 25 `14/09/2026` entre 18/08 e 20/08 |
 | `ontem` e `hj` | Deduzidas pela venda vizinha, marcadas | Linha 8 `ontem` → 10/09/2026; linha 9 `hj` → 11/09/2026 |
 | Vazia entre dois dias seguidos | A data mais antiga das duas vizinhas, marcada. O enunciado diz que ela "às vezes esquece e o lançamento é do dia anterior" (seção 1) | Linha 14, entre 11/08 e 12/08 → 11/08/2026 |
-| Vazia na virada do mês | O mês que começa depois das vizinhas de cima; o dia da venda logo abaixo; marcada | Linha 45: acima 29/08, 30/08, 31/08; abaixo 02/09, 03/09 → 02/09/2026 |
+| Vazia na virada do mês | O mês que começa depois das vizinhas de cima; o dia da venda logo abaixo; marcada | Linha 45: acima 29/08, 30/08, 31/08 (a linha 44, 12/09, é dia fora da ordem e não conta); abaixo 02/09, 03/09 → 02/09/2026 |
 | Dia da semana | A segunda-feira anterior às vendas vizinhas, marcada, com as outras segundas possíveis no relatório | Linha 18 `segunda`: vizinhas 11/08 (terça), 12/08 (quarta), 15/08 → 10/08/2026; também possíveis 17/08, 07/09, 14/09 |
 
-**Fora da ordem**: uma data de agosto ou setembro cujo mês não é o da venda de
-cima nem o da venda de baixo (a mais próxima que tem data). A virada de mês
-normal, como 31/08 seguida de 02/09, não entra. As linhas 16 e 17 (05/09,
-iguais em tudo) estão fora da ordem e ficam de fora quando se procuram as
-vizinhas da linha 18.
+**Fora da ordem.** O enunciado diz que "Todo dia ela abre uma planilha do Excel
+e anota, uma linha abaixo da outra". Uma data que quebra a sequência das
+vizinhas pode estar errada, até no mês, e vai para o relatório. As datas são
+olhadas em três voltas, da mais grave para a menos grave. As linhas achadas
+numa volta deixam de contar como vizinhas nas voltas seguintes e nas regras
+que usam vizinhas, como a da linha 18:
+
+1. **Mês fora do período da planilha**: fora de agosto e setembro. Linhas 23
+   e 31.
+2. **Mês diferente das datas vizinhas**: um trecho de datas de um mês entre
+   vizinhas do outro mês. Linhas 7 a 10, 16 e 17, 25, 27 e 33. As linhas 8 e 9,
+   deduzidas pelo trecho 7 a 10, vão junto.
+3. **Dia fora da ordem no mesmo mês**: uma data que não fica entre a de cima e
+   a de baixo. Linhas 12, 44, 48, 52, 66 e 70.
+
+Toda data dessas fica como escrita, marcada como duvidosa. A virada de mês
+normal, como 31/08 seguida de 02/09, não entra.
+
+**Limites desta regra.** A regra só percebe uma data que quebra a sequência das
+vizinhas. Um trecho longo com o mesmo mês errado em todas as linhas passa sem
+aviso; só a Maria, o extrato do Pix ou a maquininha confirmam. As voltas foram
+conferidas nesta planilha: com outros dados, a lista de linhas muda, e a regra
+precisa ser conferida de novo.
 
 Mensagem de exemplo, linha 14:
 
@@ -73,16 +91,20 @@ forma de pagamento:
 
 ## 5. Entrega e rastreio
 
-- `loja`, `presencial`, `ela veio buscar` → `loja`.
-- `correios`, `motoboy`, `sedex` → `entrega (correios)`, `entrega (motoboy)`,
-  `entrega (sedex)`.
-- Rastreio na loja e no motoboy → "não se aplica". O motoboy leva a venda para
-  fora da loja, mas não tem código de rastreio.
-- Rastreio vazio em correios ou sedex → "não informado": o código pode existir
-  e não ter sido anotado.
-- Entrega vazia (11 linhas, como a linha 7) → a confirmar: as fontes não dizem
-  se a venda foi na loja ou entregue. O rastreio dessas linhas fica a confirmar
-  junto.
+Duas colunas: **Entrega ou loja** (Loja ou Entrega) e **Como entregou**
+(Correios, Sedex, Motoboy ou Outra; em Outra, ela pode escrever como foi).
+
+- `loja`, `presencial`, `ela veio buscar` → Loja; "Como entregou" fica "não se
+  aplica".
+- `correios`, `sedex`, `motoboy` → Entrega; "Como entregou" fica Correios,
+  Sedex ou Motoboy.
+- Rastreio na loja, no motoboy e em Outra → "não se aplica". O motoboy leva a
+  venda para fora da loja, mas não tem código de rastreio.
+- Rastreio vazio em Correios ou Sedex → "não informado", por padrão: o código
+  pode existir e não ter sido anotado.
+- Entrega vazia (11 linhas, como a linha 7) → a confirmar nas duas colunas: as
+  fontes não dizem se a venda foi na loja ou entregue. O rastreio dessas linhas
+  fica a confirmar junto.
 - Linha 73: entrega ` 2` (kit presente para Rita, crédito visa 2 vezes) → a
   confirmar. O que o 2 quer dizer, a planilha não diz.
 
@@ -129,3 +151,18 @@ O que não é erro, mas diverge, também vai para o relatório, para ela conferi
 - Preços diferentes do mesmo produto. Exemplo: anel custa R$ 25,00 em cinco
   vendas e R$ 50,00 na linha 12. Pode ser outro modelo; ela confere se
   escreveu certo.
+
+## 11. O relatório
+
+Uma aba "Para conferir" na planilha organizada, com tudo o que foi deduzido ou
+está a confirmar, nesta ordem: "Datas fora de agosto e setembro", "Datas com o
+mês diferente das vendas de cima e de baixo", "Datas com o dia fora da ordem no
+mesmo mês", os outros campos e, no fim, "O que eu só separei". Na última parte
+entra o que ela escreveu junto e o código separou, como `credito 3x visa`
+(linha 21) → crédito, Visa, 3 vezes. Na tabela, esses campos ficam sem marca.
+
+Colunas: Data · Data duvidosa · Produto · Pra quem · Valor · Frete · Como
+pagou · Bandeira do cartão · Vezes · Entrega ou loja · Como entregou ·
+Rastreio · Observação · Linha original. Os valores são os da tela: Pix,
+Dinheiro, Cartão de crédito, Cartão de débito, Fiado; Loja ou Entrega;
+Correios, Sedex, Motoboy, Outra.
