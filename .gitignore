@@ -7,3 +7,4 @@ saida/
 .ruff_cache/
 CLAUDE.local.md
 *.pdf
+.DS_Store

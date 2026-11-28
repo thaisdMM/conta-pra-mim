@@ -175,11 +175,22 @@ O que não é erro, mas diverge, também vai para o relatório, para ela conferi
 ## 11. O relatório
 
 Uma aba "Para conferir" na planilha organizada, com tudo o que foi deduzido ou
-está a confirmar, nesta ordem: "Datas fora de agosto e setembro", "Datas com o
-mês diferente das vendas de cima e de baixo", "Datas com o dia fora da ordem no
-mesmo mês", os outros campos e, no fim, "O que eu só separei". Na última parte
-entra o que ela escreveu junto e o código separou, como `credito 3x visa`
-(linha 21) → crédito, Visa, 3 vezes. Na tabela, esses campos ficam sem marca.
+está a confirmar, separado por situação, da mais grave para a menos grave:
+"Datas fora de agosto e setembro", "Datas com o mês diferente das de cima e de
+baixo", "Datas com o dia fora da ordem", "Datas deduzidas pelas anotações de
+cima e de baixo", "Anotações repetidas", "Valores para conferir", "Pra quem",
+"Entrega e rastreio", "Pagamento", "Ano deduzido: 2026", "Dia e mês que podiam
+ser trocados" e, no fim, "O que eu só separei". Cada situação tem o título, uma
+frase que a explica uma vez só e uma tabela com Linha original · Venda · O que
+ficou · Onde conferir. Uma data pode estar em mais de uma situação: a linha 27
+está no mês diferente, e o ano dela está na lista do ano. Em "O que eu só
+separei" entra o que ela escreveu junto e o código separou, como `credito 3x
+visa` (linha 21) → crédito, Visa, 3 vezes. Na tabela, esses campos ficam sem
+marca.
+
+As vendas ficam em duas abas com as mesmas colunas: "Vendas por data" (pela
+data e, no mesmo dia, pela linha original) e "Vendas na ordem dela" (na ordem
+da planilha original), para ela conferir onde escreveu.
 
 Colunas: Data · Data duvidosa · Tipo · Produto · Pra quem · Valor · Frete ·
 Como pagou · Bandeira do cartão · Vezes · Entrega ou loja · Como entregou ·

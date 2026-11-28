@@ -1,5 +1,7 @@
 from datetime import date
 
+import pytest
+
 from desafio.datas import (
     ANO_DA_PLANILHA,
     achar_dia_fora_da_ordem,
@@ -298,3 +300,25 @@ def test_motivo_cita_os_meses_da_planilha_pelo_nome() -> None:
 
     assert lida is not None
     assert "agosto ou setembro" in lida.aviso.motivo
+
+
+@pytest.mark.parametrize(
+    ("texto", "ano_deduzido", "dia_e_mes_trocaveis"),
+    [
+        ("28/08", True, False),
+        ("8/6/26", False, True),
+        ("4/8", True, True),
+        ("12 de marco", True, False),
+        ("8/16/26", False, False),
+    ],
+)
+def test_data_lida_marca_o_ano_e_a_troca_de_dia_e_mes(
+    texto: str, ano_deduzido: bool, dia_e_mes_trocaveis: bool
+) -> None:
+    """A data lida diz se ganhou o ano e se o dia e o mês podiam ser trocados."""
+    lida = organizar_datas({2: texto})[2]
+
+    assert (lida.ano_deduzido, lida.dia_e_mes_trocaveis) == (
+        ano_deduzido,
+        dia_e_mes_trocaveis,
+    )

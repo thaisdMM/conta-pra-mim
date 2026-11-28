@@ -15,10 +15,9 @@ from desafio.leitor_llm import (
     RespostaForaDoFormato,
     criar_cliente_gemini,
     criar_gerador_gemini,
-    deduzir_data,
     organizar_lancamento,
 )
-from desafio.venda import Campo, Venda
+from desafio.venda import Venda
 
 LANCAMENTO = {
     "data": "8/16/26",
@@ -142,73 +141,6 @@ def test_resposta_sem_um_campo_levanta_erro() -> None:
 
     with pytest.raises(RespostaForaDoFormato):
         organizar_lancamento(LANCAMENTO, GeradorFalso(json.dumps(resposta)))
-
-
-def test_deduzir_data_devolve_a_data_deduzida() -> None:
-    """A data deduzida pelo LLM volta como campo deduzido."""
-    gerador = GeradorFalso(json.dumps(campo("10/09/2026", "deduzido")))
-
-    data = deduzir_data({"data": "ontem"}, [VIZINHA], gerador)
-
-    assert (data.valor, data.origem) == ("10/09/2026", "deduzido")
-
-
-def test_deduzir_data_aceita_falta() -> None:
-    """O LLM pode dizer que a data falta."""
-    gerador = GeradorFalso(json.dumps(campo(None, "falta")))
-
-    assert deduzir_data({"data": "segunda"}, [], gerador).origem == "falta"
-
-
-def test_pedido_da_data_explica_o_dia_anterior() -> None:
-    """O pedido conta que a dona às vezes anota a venda no dia seguinte."""
-    gerador = GeradorFalso(json.dumps(campo(None, "falta")))
-
-    deduzir_data({"data": "ontem"}, [VIZINHA], gerador)
-
-    assert "anota a venda no dia seguinte" in gerador.pedido
-
-
-def test_pedido_da_data_leva_as_vizinhas() -> None:
-    """O pedido da data traz as linhas vizinhas."""
-    gerador = GeradorFalso(json.dumps(campo(None, "falta")))
-
-    deduzir_data({"data": "ontem"}, [VIZINHA], gerador)
-
-    assert "a do predio" in gerador.pedido
-
-
-def test_esquema_da_data_e_o_do_campo() -> None:
-    """O LLM recebe o esquema JSON de um campo."""
-    gerador = GeradorFalso(json.dumps(campo(None, "falta")))
-
-    deduzir_data({"data": "ontem"}, [], gerador)
-
-    assert gerador.esquema == Campo.model_json_schema()
-
-
-def test_data_escrita_pelo_llm_levanta_erro() -> None:
-    """O LLM não pode dizer que uma data que falta estava escrita."""
-    gerador = GeradorFalso(json.dumps(campo("10/09/2026", "escrito")))
-
-    with pytest.raises(RespostaForaDoFormato):
-        deduzir_data({"data": "ontem"}, [], gerador)
-
-
-def test_data_fora_do_formato_levanta_erro() -> None:
-    """Uma data que não está em DD/MM/AAAA vira RespostaForaDoFormato."""
-    gerador = GeradorFalso(json.dumps(campo("2026-09-10", "deduzido")))
-
-    with pytest.raises(RespostaForaDoFormato):
-        deduzir_data({"data": "ontem"}, [], gerador)
-
-
-def test_data_que_nao_existe_levanta_erro() -> None:
-    """Uma data como 31/02/2026 vira RespostaForaDoFormato."""
-    gerador = GeradorFalso(json.dumps(campo("31/02/2026", "deduzido")))
-
-    with pytest.raises(RespostaForaDoFormato):
-        deduzir_data({"data": "ontem"}, [], gerador)
 
 
 def test_gerador_gemini_pede_json_no_esquema() -> None:

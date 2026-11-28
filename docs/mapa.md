@@ -27,7 +27,13 @@
   fichas agora é `src/desafio/listar_fichas.py`. O `VALOR` antigo de
   `src/desafio/regras.py` continua sem o sinal de menos: sai na parte 3; o
   novo, em `src/desafio/valor.py`, já aceita.
-- Próxima: tarefa 3, parte 3 (o relatório, a gravação e a limpeza do Gemini).
+- Feito: tarefa 3, parte 3: `uv run python -m desafio.planilha` grava
+  `dados/planilha_organizada.xlsx` sem o Gemini, com as abas Leia primeiro
+  (total só das vendas), Vendas por data, Vendas na ordem dela (colunas da
+  seção 11 das regras) e Para conferir, separada por situação
+  (`src/desafio/relatorio.py`). Saíram `src/desafio/regras.py` e os
+  pedaços de datas do leitor do Gemini, que voltou a ser o da `main`.
+- Próxima: tarefa 4 (a tela A em Streamlit).
 - Na nova conversa: ler `CLAUDE.md`, `CLAUDE.local.md`, este mapa,
   `enunciado.md` e `docs/regras-da-planilha.md`; mostrar o cartão e esperar o
   "ok".

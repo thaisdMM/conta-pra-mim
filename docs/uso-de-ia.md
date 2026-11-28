@@ -159,6 +159,11 @@ porque li a venda seguinte como 15/09. Ficaram 17/08, a segunda seguinte, e
 | Tirar "vizinha" também do texto da volta | Aceita | Na planilha, "vizinha" é uma cliente |
 | Lançamentos que não são venda numa coluna "Tipo", na mesma tabela | Aceita | Pensei em duas tabelas na mesma aba, mas cada venda nova teria de entrar entre elas; com a coluna, a tela soma só as vendas e a busca acha a devolução |
 | Regra anterior: valor vazio fica vazio, só com a sugestão do valor das outras vendas do produto | Mudada por mim | Ideia minha: quando todas as outras vendas do produto têm o mesmo valor, o valor é deduzido e marcado, como as datas; com valores diferentes, fica a confirmar |
+| Frase da aba Para conferir feita da venda resumida, do motivo já guardado na ficha e de onde conferir, sem reescrever os motivos | Aceita | Evita mexer de novo nas regras das partes 1 e 2 |
+| Uma frase por dúvida, com a explicação inteira em cada linha | Recusada | Ficou difícil de ler: a explicação se repetia em quase todas as linhas. Pedi as dúvidas separadas por situação, como listas, e o ano de 2026 numa lista só, porque é a dedução mais provável de estar certa |
+| Cada situação com título, uma frase de explicação e uma tabela (Linha original, Venda, O que ficou, Onde conferir) | Aceita | Só o número da linha seria ruim de ler; com a venda resumida, ela acha a anotação sem abrir a outra aba |
+| Vendas só na ordem da planilha original | Recusada | Ideia minha: duas abas, uma por data, mais fácil de ler, e outra na ordem dela, para ela ver onde errou |
+| Mesmo aviso em três colunas (entrega vazia) como um item só | Aceita | A mesma dúvida não precisa aparecer três vezes |
 
 ## Revisão do plano
 

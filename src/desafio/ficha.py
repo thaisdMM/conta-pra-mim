@@ -67,12 +67,16 @@ class DataOrganizada:
         aviso: De onde veio a data.
         volta: A volta em que a data foi achada fora da ordem, se foi.
         outras_possiveis: Outras datas possíveis, em DD/MM/AAAA.
+        ano_deduzido: Se a data foi escrita sem ano e ficou com o ano da planilha.
+        dia_e_mes_trocaveis: Se a data existe lida como dia/mês e como mês/dia.
     """
 
     valor: str
     aviso: Aviso
     volta: Volta | None = None
     outras_possiveis: tuple[str, ...] = ()
+    ano_deduzido: bool = False
+    dia_e_mes_trocaveis: bool = False
 
     @property
     def duvidosa(self) -> bool:

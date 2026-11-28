@@ -62,10 +62,14 @@ class DataLida:
     Attributes:
         data: A data lida.
         aviso: De onde veio a data.
+        ano_deduzido: Se a data foi escrita sem ano.
+        dia_e_mes_trocaveis: Se a data existe lida como dia/mês e como mês/dia.
     """
 
     data: date
     aviso: Aviso
+    ano_deduzido: bool = False
+    dia_e_mes_trocaveis: bool = False
 
 
 def formatar(data: date) -> str:
@@ -203,7 +207,12 @@ def ler_data_com_barras(texto: str) -> DataLida | None:
     if not motivos:
         motivo = f"A data estava escrita como {texto}; só mudou o formato."
         return DataLida(escolhida, Aviso(tipo="escrito", motivo=motivo))
-    return DataLida(escolhida, Aviso(tipo="deduzido", motivo=" ".join(motivos)))
+    return DataLida(
+        escolhida,
+        Aviso(tipo="deduzido", motivo=" ".join(motivos)),
+        ano_deduzido=achado[3] is None,
+        dia_e_mes_trocaveis=len(leituras) > 1,
+    )
 
 
 def ler_data_por_extenso(texto: str) -> DataLida | None:
@@ -223,7 +232,9 @@ def ler_data_por_extenso(texto: str) -> DataLida | None:
         data = date(ANO_DA_PLANILHA, MESES_POR_EXTENSO[achado[2]], int(achado[1]))
     except ValueError:
         return None
-    return DataLida(data, Aviso(tipo="deduzido", motivo=motivo_do_ano(texto)))
+    return DataLida(
+        data, Aviso(tipo="deduzido", motivo=motivo_do_ano(texto)), ano_deduzido=True
+    )
 
 
 def ler_data(texto: str) -> DataLida | None:
@@ -623,7 +634,13 @@ def organizar_datas(textos: Mapping[int, str]) -> dict[int, DataOrganizada]:
     voltas = achar_fora_da_ordem(todas)
     validas = {linha: data for linha, data in todas.items() if linha not in voltas}
     organizadas = {
-        linha: DataOrganizada(formatar(lida.data), lida.aviso, voltas.get(linha))
+        linha: DataOrganizada(
+            formatar(lida.data),
+            lida.aviso,
+            voltas.get(linha),
+            ano_deduzido=lida.ano_deduzido,
+            dia_e_mes_trocaveis=lida.dia_e_mes_trocaveis,
+        )
         for linha, lida in lidas.items()
     }
     organizadas.update(deduzir_hoje_e_ontem(textos, todas, voltas))

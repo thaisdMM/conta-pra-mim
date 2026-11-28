@@ -1,229 +1,119 @@
-from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from openpyxl import Workbook, load_workbook
 
-from desafio.leitor_llm import LLMSemResposta
+from desafio.ficha import Aviso, DataOrganizada, Ficha, LinhaOriginal
+from desafio.organizar import montar_ficha
 from desafio.planilha import (
-    Lancamento,
-    com_dia_da_semana,
-    descobrir_ano,
+    COLUNAS_DAS_VENDAS,
+    ORIGINAL,
+    chave_da_data,
     gravar,
-    ler_lancamentos,
-    montar_relatorio,
+    linha_das_vendas,
     organizar,
 )
-from desafio.venda import Campo
+from desafio.relatorio import montar_para_conferir
 
-CABECALHO = ["data", "oq vendeu", "valor"]
+DATA_ESCRITA = DataOrganizada(
+    valor="11/08/2026", aviso=Aviso(tipo="escrito", motivo="Escrita.")
+)
+DATA_DEDUZIDA = DataOrganizada(
+    valor="11/08/2026", aviso=Aviso(tipo="deduzido", motivo="Estava sem data.")
+)
+BOLSA = {"oq vendeu": "bolsa pequena", "valor": "120", "como pagou": "pix"}
 
 
-def lancamento(linha: int, data: str, valor: str = "25") -> Lancamento:
-    """Monta um lançamento com as colunas de teste."""
-    return Lancamento(linha, {"data": data, "oq vendeu": "anel", "valor": valor})
+def ficha(data: DataOrganizada) -> Ficha:
+    """Monta a ficha da linha 14 com a data dada."""
+    return montar_ficha(LinhaOriginal(14, BOLSA), data)
 
 
-def criar_original(caminho: Path, linhas: list[list[str | None]]) -> None:
-    """Grava uma planilha original de teste."""
+def test_organizar_le_a_data_e_monta_a_ficha(tmp_path: Path) -> None:
+    """A planilha original vira uma ficha por anotação, com a data organizada."""
+    caminho = tmp_path / "original.xlsx"
     pasta = Workbook()
-    aba = pasta.active
-    assert aba is not None
-    aba.append(CABECALHO)
-    for linha in linhas:
-        aba.append(linha)
+    aba = pasta.worksheets[0]
+    aba.append(["data", "oq vendeu"])
+    aba.append(["2026-08-06", "anel"])
     pasta.save(caminho)
 
-
-def test_ler_lancamentos_ignora_linha_vazia(tmp_path: Path) -> None:
-    """A linha totalmente vazia não vira lançamento."""
-    caminho = tmp_path / "original.xlsx"
-    criar_original(caminho, [["04/08/2026", "anel", "25"], [None, None, None]])
-
-    _, lancamentos, _ = ler_lancamentos(caminho)
-
-    assert [item.linha for item in lancamentos] == [2]
+    assert [ficha.data.valor for ficha in organizar(caminho)] == ["06/08/2026"]
 
 
-def test_ler_lancamentos_guarda_o_numero_da_linha_vazia(tmp_path: Path) -> None:
-    """O número da linha vazia é guardado para o relatório."""
-    caminho = tmp_path / "original.xlsx"
-    criar_original(caminho, [["04/08/2026", "anel", "25"], [None, None, None]])
-
-    _, _, vazias = ler_lancamentos(caminho)
-
-    assert vazias == [3]
+def test_linha_das_vendas_marca_a_data_deduzida_como_duvidosa() -> None:
+    """A data deduzida sai com "sim" na coluna Data duvidosa."""
+    assert linha_das_vendas(ficha(DATA_DEDUZIDA))[1] == "sim"
 
 
-def test_descobrir_ano_pela_primeira_e_ultima_data() -> None:
-    """A primeira e a última data com ano de 2026 dão o ano 2026."""
-    lancamentos = [lancamento(2, "04/08/2026"), lancamento(3, "4/8")]
-    lancamentos.append(lancamento(4, "2026-09-05"))
+def test_linha_das_vendas_tem_uma_celula_por_coluna() -> None:
+    """A linha da aba Vendas tem um valor para cada coluna."""
+    linha = linha_das_vendas(ficha(DATA_ESCRITA))
 
-    assert descobrir_ano(lancamentos) == 2026
-
-
-def test_descobrir_ano_com_anos_diferentes_e_none() -> None:
-    """Se a primeira e a última data têm anos diferentes, o ano fica sem saber."""
-    lancamentos = [lancamento(2, "04/08/2025"), lancamento(3, "05/09/2026")]
-
-    assert descobrir_ano(lancamentos) is None
+    assert len(linha) == len(COLUNAS_DAS_VENDAS)
 
 
-def test_organizar_grava_data_e_valor_organizados() -> None:
-    """A venda organizada traz a data e o valor no formato brasileiro."""
-    resultado = organizar(CABECALHO, [lancamento(2, "2026-08-06", "R$ 35")])
-
-    assert resultado.vendas == [["2", "06/08/2026", "anel", "35,00"]]
-
-
-def test_organizar_mantem_o_texto_que_falta() -> None:
-    """Uma data que falta fica como a dona escreveu."""
-    resultado = organizar(CABECALHO, [lancamento(2, "ontem")])
-
-    assert resultado.vendas[0][1] == "ontem"
-
-
-def test_linha_escrita_nao_vai_para_conferir() -> None:
-    """Uma linha com data e valor escritos não gera dúvida."""
-    resultado = organizar(CABECALHO, [lancamento(2, "04/08/2026")])
-
-    assert resultado.para_conferir == []
-
-
-def test_data_deduzida_vai_para_conferir() -> None:
-    """Uma data deduzida vira uma dúvida com o número da linha."""
-    resultado = organizar(CABECALHO, [lancamento(2, "8/16/26")])
-
-    assert [numero for numero, _ in resultado.para_conferir] == [2]
-
-
-def test_linha_repetida_vai_para_conferir() -> None:
-    """Uma linha igual a outra vira uma dúvida que cita a primeira."""
-    resultado = organizar(
-        CABECALHO, [lancamento(2, "04/08/2026"), lancamento(3, "04/08/2026")]
-    )
-
-    assert (
-        resultado.para_conferir[0][0] == 3
-        and "linha 2" in (resultado.para_conferir[0][1])
-    )
+def test_linha_das_vendas_termina_com_a_linha_original() -> None:
+    """A última coluna é o número da linha na planilha original."""
+    assert linha_das_vendas(ficha(DATA_ESCRITA))[-1] == 14
 
 
 def test_gravar_cria_as_tres_abas(tmp_path: Path) -> None:
-    """A planilha organizada tem as abas do relatório, das vendas e das dúvidas."""
+    """A planilha organizada tem a aba de leitura, as duas de vendas e a de dúvidas."""
     caminho = tmp_path / "organizada.xlsx"
 
-    gravar(organizar(CABECALHO, [lancamento(2, "4/8")]), caminho)
+    gravar([ficha(DATA_ESCRITA)], caminho)
 
     assert load_workbook(caminho).sheetnames == [
         "Leia primeiro",
-        "Vendas",
+        "Vendas por data",
+        "Vendas na ordem dela",
         "Para conferir",
     ]
 
 
-def test_data_deduzida_pela_regra_ganha_asterisco() -> None:
-    """Uma data deduzida pelas regras aparece com asterisco na aba Vendas."""
-    resultado = organizar(CABECALHO, [lancamento(2, "8/16/26")])
+def test_gravar_escreve_o_cabecalho_das_vendas(tmp_path: Path) -> None:
+    """A primeira linha da aba Vendas por data traz as colunas da tela."""
+    caminho = tmp_path / "organizada.xlsx"
 
-    assert resultado.vendas[0][1] == "16/08/2026*"
+    gravar([ficha(DATA_ESCRITA)], caminho)
 
-
-class DeduzirFalso:
-    """Gemini falso para datas: guarda as vizinhas e devolve um campo fixo."""
-
-    def __init__(self, resposta: Campo | Exception) -> None:
-        self.resposta = resposta
-        self.chamadas: list[tuple[Mapping[str, str], Sequence[Mapping[str, str]]]] = []
-
-    def __call__(
-        self, lancamento: Mapping[str, str], vizinhas: Sequence[Mapping[str, str]]
-    ) -> Campo:
-        self.chamadas.append((lancamento, vizinhas))
-        if isinstance(self.resposta, Exception):
-            raise self.resposta
-        return self.resposta
+    aba = load_workbook(caminho)["Vendas por data"]
+    assert next(aba.iter_rows(values_only=True)) == COLUNAS_DAS_VENDAS
 
 
-def deduzida(valor: str) -> Campo:
-    """Monta a data que o Gemini falso deduz."""
-    return Campo(valor=valor, origem="deduzido", motivo="Pelas vizinhas.")
+def test_gravar_escreve_o_titulo_da_parte_com_duvida(tmp_path: Path) -> None:
+    """A aba Para conferir traz o título da situação que tem dúvida."""
+    caminho = tmp_path / "organizada.xlsx"
+
+    gravar([ficha(DATA_DEDUZIDA)], caminho)
+
+    textos = [linha[0] for linha in load_workbook(caminho)["Para conferir"].values]
+    assert "Datas deduzidas pelas anotações de cima e de baixo" in textos
 
 
-def test_gemini_so_recebe_a_data_que_falta() -> None:
-    """Só a linha com data que as regras não entendem vai ao Gemini."""
-    deduzir = DeduzirFalso(deduzida("10/09/2026"))
+def test_chave_da_data_poe_o_dia_antes_do_mes_seguinte() -> None:
+    """A venda de 31/08 vem antes da de 02/09, mesmo numa linha de baixo."""
+    trinta_e_um = replace(DATA_ESCRITA, valor="31/08/2026")
+    dois = replace(DATA_ESCRITA, valor="02/09/2026")
 
-    organizar(CABECALHO, [lancamento(2, "10/09/2026"), lancamento(3, "ontem")], deduzir)
-
-    assert [chamada[0]["data"] for chamada in deduzir.chamadas] == ["ontem"]
-
-
-def test_gemini_recebe_as_vizinhas_com_o_dia_da_semana() -> None:
-    """As vizinhas vão ao Gemini já organizadas e com o dia da semana."""
-    deduzir = DeduzirFalso(deduzida("10/09/2026"))
-
-    organizar(CABECALHO, [lancamento(2, "2026-09-10"), lancamento(3, "ontem")], deduzir)
-
-    assert deduzir.chamadas[0][1][0]["dia da semana"] == "quinta"
+    assert chave_da_data(ficha(trinta_e_um)) < chave_da_data(ficha(dois))
 
 
-def test_data_deduzida_pelo_gemini_ganha_asterisco() -> None:
-    """A data deduzida pelo Gemini entra na aba Vendas com asterisco."""
-    resultado = organizar(
-        CABECALHO, [lancamento(2, "ontem")], DeduzirFalso(deduzida("10/09/2026"))
-    )
+def test_chave_da_data_poe_a_data_vazia_no_fim() -> None:
+    """A anotação sem data fica depois de todas as datadas."""
+    vazia = replace(DATA_ESCRITA, valor="")
 
-    assert resultado.vendas[0][1] == "10/09/2026*"
+    assert chave_da_data(ficha(DATA_ESCRITA)) < chave_da_data(ficha(vazia))
 
 
-def test_data_deduzida_pelo_gemini_vai_para_conferir() -> None:
-    """A data deduzida pelo Gemini vira uma dúvida que diz quem deduziu."""
-    resultado = organizar(
-        CABECALHO, [lancamento(2, "ontem")], DeduzirFalso(deduzida("10/09/2026"))
-    )
+def test_nenhuma_frase_da_planilha_real_termina_com_pergunta() -> None:
+    """Na planilha real, nenhuma frase de Para conferir pergunta à Maria."""
+    partes = montar_para_conferir(organizar(ORIGINAL))
 
-    assert "deduzida pelo Gemini" in resultado.para_conferir[0][1]
-
-
-def test_gemini_com_falta_mantem_o_texto_da_dona() -> None:
-    """Se o Gemini não sabe a data, fica o que a dona escreveu."""
-    falta = Campo(valor=None, origem="falta", motivo="Mais de uma data possível.")
-
-    resultado = organizar(CABECALHO, [lancamento(2, "segunda")], DeduzirFalso(falta))
-
-    assert resultado.vendas[0][1] == "segunda"
-
-
-def test_erro_do_gemini_nao_para_as_outras_linhas() -> None:
-    """Um erro do Gemini numa linha deixa a dúvida e as outras linhas seguem."""
-    resultado = organizar(
-        CABECALHO,
-        [lancamento(2, "ontem"), lancamento(3, "04/08/2026")],
-        DeduzirFalso(LLMSemResposta()),
-    )
-
-    assert [linha[1] for linha in resultado.vendas] == ["ontem", "04/08/2026"]
-
-
-def test_com_dia_da_semana_ignora_data_que_falta() -> None:
-    """Uma linha sem data válida segue sem o dia da semana."""
-    assert "dia da semana" not in com_dia_da_semana({"data": "hj"})
-
-
-def test_relatorio_lista_as_linhas_com_formato_corrigido() -> None:
-    """O relatório diz quais linhas tiveram só o formato do valor corrigido."""
-    resultado = organizar(CABECALHO, [lancamento(2, "04/08/2026", "R$ 35")])
-
-    assert any(
-        frase.startswith("- Valores") and frase.endswith("linhas 2")
-        for frase in montar_relatorio(resultado)
-    )
-
-
-def test_relatorio_lista_as_linhas_vazias() -> None:
-    """O relatório diz quais linhas vazias ficaram de fora."""
-    resultado = organizar(CABECALHO, [lancamento(2, "04/08/2026")])
-    resultado.linhas_vazias = [41]
-
-    assert "Linhas vazias, deixadas de fora: 41." in montar_relatorio(resultado)
+    assert not [
+        item
+        for itens in partes.values()
+        for item in itens
+        if item.o_que_ficou.endswith("?")
+    ]

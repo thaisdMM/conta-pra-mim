@@ -11,8 +11,7 @@ from google import genai
 from google.genai import errors, types
 from pydantic import ValidationError
 
-from desafio.regras import DATA_BRASILEIRA, montar_data
-from desafio.venda import Campo, Venda
+from desafio.venda import Venda
 
 LIMITE_MILISSEGUNDOS = 30_000
 
@@ -50,25 +49,6 @@ Formatos:
   sem frete escrito, o frete é falta. Nunca deduza o frete e nunca use 0,00;
 - entrega "presencial" é o mesmo que "loja": devolva "loja".
 As linhas vizinhas servem só de contexto, por exemplo para deduzir uma data.
-"""
-
-INSTRUCOES_DATA = """\
-Você descobre a data de uma venda anotada numa planilha. A dona anota todo dia,
-uma linha abaixo da outra, e às vezes esquece e anota a venda no dia seguinte.
-Por isso:
-- "hj" ou "hoje" é o dia em que ela anotou a linha;
-- "ontem" é o dia anterior ao dia em que ela anotou a linha;
-- um dia da semana, como "segunda", é o último dia com esse nome até o dia em
-  que ela anotou a linha;
-- uma data por extenso, como "12 de marco", usa o ano das linhas vizinhas;
-- uma data vazia só pode ser deduzida se as vizinhas de cima e de baixo são do
-  mesmo dia.
-O dia em que ela anotou sai das linhas vizinhas, que estão na ordem em que
-foram escritas e trazem o dia da semana. Algumas linhas estão fora de ordem.
-
-Devolva a data no formato DD/MM/AAAA, com origem deduzido e o motivo numa
-frase simples que cite as datas das vizinhas usadas. Se as vizinhas não apontam
-para uma única data, a origem é falta e o valor é null. Nunca invente.
 """
 
 
@@ -146,60 +126,6 @@ def organizar_lancamento(
         return Venda.model_validate_json(texto)
     except ValidationError as erro:
         raise RespostaForaDoFormato from erro
-
-
-def montar_pedido_data(
-    lancamento: Mapping[str, str], vizinhas: Sequence[Mapping[str, str]]
-) -> str:
-    """Monta o texto enviado ao LLM para deduzir a data de um lançamento.
-
-    Args:
-        lancamento: As colunas da linha, com o cabeçalho da planilha como chave.
-        vizinhas: As linhas próximas já organizadas, na ordem da planilha.
-
-    Returns:
-        O pedido em texto.
-    """
-    principal = json.dumps(lancamento, ensure_ascii=False)
-    contexto = "\n".join(json.dumps(linha, ensure_ascii=False) for linha in vizinhas)
-    return (
-        f"{INSTRUCOES_DATA}\nLançamento sem data clara:\n{principal}\n\n"
-        f"Linhas vizinhas, na ordem da planilha:\n{contexto or '(nenhuma)'}\n"
-    )
-
-
-def deduzir_data(
-    lancamento: Mapping[str, str],
-    vizinhas: Sequence[Mapping[str, str]],
-    gerar: GeradorDeResposta,
-) -> Campo:
-    """Pede ao LLM a data de um lançamento e confere a resposta.
-
-    Args:
-        lancamento: As colunas da linha, com o cabeçalho da planilha como chave.
-        vizinhas: As linhas próximas já organizadas, na ordem da planilha.
-        gerar: A função que chama o LLM.
-
-    Returns:
-        O campo da data, com origem "deduzido" ou "falta".
-
-    Raises:
-        LLMSemResposta: Se o LLM não respondeu.
-        RespostaForaDoFormato: Se a resposta não é um campo, vem como
-            "escrito" ou traz uma data fora de DD/MM/AAAA.
-    """
-    texto = gerar(montar_pedido_data(lancamento, vizinhas), Campo.model_json_schema())
-    try:
-        campo = Campo.model_validate_json(texto)
-    except ValidationError as erro:
-        raise RespostaForaDoFormato from erro
-    if campo.origem == "escrito":
-        raise RespostaForaDoFormato
-    if campo.valor is not None:
-        achado = DATA_BRASILEIRA.fullmatch(campo.valor)
-        if achado is None or montar_data(achado[1], achado[2], int(achado[3])) is None:
-            raise RespostaForaDoFormato
-    return campo
 
 
 def criar_cliente_gemini(chave: str | None = None) -> genai.Client:
