@@ -38,6 +38,7 @@ from desafio.vendas import (
 PIX, DINHEIRO, FIADO = FORMAS_FORA_DO_CARTAO
 OUTRO_PRODUTO = "✏️ Outro"
 NAO_SEI_A_BANDEIRA = "Não sei"
+VENDA_SALVA = "venda_salva"
 HOJE, ONTEM, OUTRO_DIA = "Hoje", "Ontem", "📅 Outro dia"
 PAGAMENTOS = {
     PIX: "📱 Pix",
@@ -119,6 +120,10 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
     Args:
         precos: O preço sugerido de cada produto, em ordem alfabética.
     """
+    if streamlit.session_state.get("produto"):
+        streamlit.session_state.pop(VENDA_SALVA, None)
+    if VENDA_SALVA in streamlit.session_state:
+        streamlit.success(streamlit.session_state[VENDA_SALVA])
     streamlit.header("1. O que você vendeu?")
     escolha = escolher("Produto", [*precos, OUTRO_PRODUTO], "produto")
     produto = escolha or ""
@@ -192,7 +197,10 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
         if not campo
     ]
     if faltando:
-        streamlit.info("Falta escolher: " + ", ".join(faltando) + ".")
+        if streamlit.button(
+            "✅ Salvar venda", type="primary", width="stretch", key="salvar"
+        ):
+            streamlit.warning("Falta escolher: " + ", ".join(faltando) + ".")
         return
 
     escolhas = EscolhasDaVenda(
@@ -212,16 +220,19 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
     nova = montar_venda_nova(escolhas)
     entrega = nova["Como entregou"] if entrega_ou_loja != LOJA else "na loja"
     cliente = nova["Pra quem"] or "cliente sem nome"
-    streamlit.success(
-        f"Confira: **{nova['Produto']}** para **{cliente}**, "
+    resumo = (
+        f"**{nova['Produto']}** para **{cliente}**, "
         f"**{escrever_reais_na_tela(escolhas.valor)}**, "
         f"no **{nova['Como pagou']}**, **{entrega}**, no dia **{nova['Data']}**."
     )
-    if streamlit.button("✅ Está certo, salvar venda", type="primary", width="stretch"):
+    streamlit.info(f"Confira: {resumo}")
+    if streamlit.button(
+        "✅ Salvar venda", type="primary", width="stretch", key="salvar"
+    ):
         gravar_venda_nova(nova, VENDAS_NOVAS)
         for chave in list(streamlit.session_state):
             del streamlit.session_state[chave]
-        streamlit.toast("Venda salva!")
+        streamlit.session_state[VENDA_SALVA] = f"✅ Venda salva: {resumo}"
         streamlit.rerun()
 
 
