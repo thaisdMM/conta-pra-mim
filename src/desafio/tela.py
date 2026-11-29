@@ -242,7 +242,6 @@ def mostrar_busca(vendas: list[Venda]) -> None:
     Args:
         vendas: As vendas antigas e as novas.
     """
-    streamlit.header("Procurar uma venda")
     palavra = streamlit.text_input(
         "Escreva um nome, um produto ou um código", type="search", key="procura"
     )
@@ -258,7 +257,6 @@ def mostrar_totais(vendas: list[Venda]) -> None:
     Args:
         vendas: As vendas antigas e as novas.
     """
-    streamlit.header("Quanto eu vendi?")
     meses = {
         f"{NOMES_DOS_MESES[mes - 1].capitalize()} {ano}": (ano, mes)
         for ano, mes in meses_com_vendas(vendas)
@@ -307,21 +305,20 @@ def mostrar_totais(vendas: list[Venda]) -> None:
 
 
 def main() -> None:
-    """Monta a tela com as três abas."""
+    """Monta a tela com as três partes, uma embaixo da outra."""
     streamlit.set_page_config(page_title="Vendas da Maria", page_icon="🛍️")
     streamlit.markdown(ESTILO, unsafe_allow_html=True)
     streamlit.title("Vendas da Maria")
     antigas = carregar_vendas_antigas()
     vendas = antigas + ler_vendas_novas(VENDAS_NOVAS)
-    registrar, procurar_venda, quanto_vendi = streamlit.tabs(
-        ["🛍️ Registrar venda", "🔎 Procurar venda", "💰 Quanto vendi"]
-    )
-    with registrar:
-        mostrar_registro(precos_sugeridos(antigas))
-    with procurar_venda:
-        mostrar_busca(vendas)
-    with quanto_vendi:
-        mostrar_totais(vendas)
+    streamlit.title("🛍️ Registrar venda")
+    mostrar_registro(precos_sugeridos(antigas))
+    streamlit.divider()
+    streamlit.title("🔎 Procurar venda")
+    mostrar_busca(vendas)
+    streamlit.divider()
+    streamlit.title("💰 Quanto vendi")
+    mostrar_totais(vendas)
 
 
 main()
