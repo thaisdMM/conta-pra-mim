@@ -1,4 +1,4 @@
-"""A tela da Maria: registrar uma venda, procurar e ver quanto vendeu.
+"""A tela da Maria: registrar uma venda, procurar, ver quanto vendeu e conferir.
 
 Rodar: uv run streamlit run src/desafio/tela.py
 """
@@ -28,6 +28,7 @@ from desafio.produtos import (
     tirar_produto,
     trocar_produto,
 )
+from desafio.tela_para_conferir import mostrar_para_conferir
 from desafio.tipo import COMPRA_DE_ESTOQUE, DEVOLUCAO, VENDA
 from desafio.valor import escrever_reais_na_tela
 from desafio.vendas import (
@@ -65,6 +66,7 @@ PRODUTO_PARA_APAGAR = "produto_para_apagar"
 NOVO_PRODUTO = "➕ Novo produto"
 MUDAR_PRODUTO = "✏️ Mudar ou apagar um produto"
 NUMEROS_MOSTRADOS = "numeros_mostrados"
+VENDA_ESCOLHIDA = "venda_escolhida"
 COLUNAS_QUE_NAO_MUDAM = [NUMERO, DATA_DUVIDOSA, LINHA_ORIGINAL]
 O_QUE_MOSTRAR = {
     "": "📋 Tudo",
@@ -74,11 +76,12 @@ O_QUE_MOSTRAR = {
 }
 TIPO_DO_EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 PARTE = "parte"
-REGISTRAR, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS = (
+REGISTRAR, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS, PARA_CONFERIR = (
     "🛍️ Registrar venda",
     "🔎 Procurar venda",
     "💰 Quanto vendi",
     "📦 Produtos",
+    "❓ Para conferir",
 )
 HOJE, ONTEM, OUTRO_DIA = "Hoje", "Ontem", "📅 Outro dia"
 PAGAMENTOS = {
@@ -367,30 +370,64 @@ def mostrar_registro(precos: Produtos) -> None:
         streamlit.rerun()
 
 
+def ver_venda(numero: str) -> None:
+    """Abre Procurar venda só com a venda do cartão de Para conferir.
+
+    Args:
+        numero: O número da venda na tabela.
+    """
+    streamlit.session_state[PARTE] = PROCURAR
+    streamlit.session_state[VENDA_ESCOLHIDA] = numero
+
+
+def procurar_outras_vendas() -> None:
+    """Volta Procurar venda para a busca normal, com todas as vendas."""
+    streamlit.session_state.pop(VENDA_ESCOLHIDA, None)
+
+
 def mostrar_busca(modificado: int) -> None:
     """Mostra a busca, a tabela para corrigir e apagar, e o botão de baixar.
+
+    Quando ela vem de "Ver esta venda na tabela", a tabela mostra só essa
+    venda, sem a busca.
 
     Args:
         modificado: A hora da última mudança do arquivo das vendas.
     """
     if streamlit.session_state.pop(CORRECOES_SALVAS, False):
         streamlit.success("✅ Correções salvas.")
-    tipo = streamlit.radio(
-        "O que mostrar",
-        list(O_QUE_MOSTRAR),
-        format_func=O_QUE_MOSTRAR.__getitem__,
-        key="o_que_mostrar",
-    )
-    palavra = streamlit.text_input(
-        "Escreva um nome, um produto ou um código",
-        type="search",
-        placeholder="Procurar",
-        key="procura",
-    )
     vendas = carregar_vendas(VENDAS, modificado)
-    posicoes = carregar_posicoes(VENDAS, modificado, palavra or "", tipo or "")
-    if palavra or tipo:
-        streamlit.write(f"Achei **{len(posicoes)}** anotação(ões).")
+    if escolhida := streamlit.session_state.get(VENDA_ESCOLHIDA):
+        streamlit.info(f"Mostrando só a venda nº {escolhida}.")
+        streamlit.button(
+            "🔎 Procurar outras vendas",
+            width="stretch",
+            on_click=procurar_outras_vendas,
+            key="procurar_outras",
+        )
+        posicoes = [
+            posicao
+            for posicao, venda in enumerate(vendas)
+            if venda[NUMERO] == escolhida
+        ]
+        tabela = f"tabela_venda_{escolhida}"
+    else:
+        tipo = streamlit.radio(
+            "O que mostrar",
+            list(O_QUE_MOSTRAR),
+            format_func=O_QUE_MOSTRAR.__getitem__,
+            key="o_que_mostrar",
+        )
+        palavra = streamlit.text_input(
+            "Escreva um nome, um produto ou um código",
+            type="search",
+            placeholder="Procurar",
+            key="procura",
+        )
+        posicoes = carregar_posicoes(VENDAS, modificado, palavra or "", tipo or "")
+        if palavra or tipo:
+            streamlit.write(f"Achei **{len(posicoes)}** anotação(ões).")
+        tabela = f"tabela_{tipo}_{palavra}"
     streamlit.warning(
         "Atenção: corrigir aqui muda a venda já registrada. "
         "A planilha original da Maria não muda."
@@ -404,7 +441,6 @@ def mostrar_busca(modificado: int) -> None:
     numeros = [venda[NUMERO] for venda in mostradas]
     numeros_antes = streamlit.session_state.get(NUMEROS_MOSTRADOS, numeros)
     streamlit.session_state[NUMEROS_MOSTRADOS] = numeros
-    tabela = f"tabela_{tipo}_{palavra}"
     streamlit.data_editor(
         mostradas,
         hide_index=True,
@@ -662,20 +698,24 @@ def mostrar_produtos(produtos: Produtos) -> None:
 def abrir(parte: str) -> None:
     """Guarda a parte que ela tocou, para a tela mostrar só essa parte.
 
+    Procurar venda, aberta pelo botão, mostra a busca normal.
+
     Args:
-        parte: Registrar venda, Procurar venda, Quanto vendi ou Produtos.
+        parte: Registrar venda, Procurar venda, Quanto vendi, Produtos ou Para
+            conferir.
     """
     streamlit.session_state[PARTE] = parte
+    procurar_outras_vendas()
 
 
 def escolher_parte() -> str:
-    """Mostra os quatro botões, um embaixo do outro, com o aberto em destaque.
+    """Mostra os cinco botões, um embaixo do outro, com o aberto em destaque.
 
     Returns:
         A parte aberta; Registrar venda, quando ela ainda não tocou em nenhum.
     """
     aberta = str(streamlit.session_state.get(PARTE, REGISTRAR))
-    for parte in (REGISTRAR, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS):
+    for parte in (REGISTRAR, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS, PARA_CONFERIR):
         streamlit.button(
             parte,
             type="primary" if parte == aberta else "secondary",
@@ -688,7 +728,7 @@ def escolher_parte() -> str:
 
 
 def main() -> None:
-    """Monta a tela: os quatro botões e, embaixo, só a parte aberta."""
+    """Monta a tela: os cinco botões e, embaixo, só a parte aberta."""
     streamlit.set_page_config(page_title="Vendas da Maria", page_icon="👵")
     streamlit.markdown(ESTILO, unsafe_allow_html=True)
     streamlit.title(
@@ -707,6 +747,8 @@ def main() -> None:
         mostrar_busca(modificado)
     elif parte == QUANTO_VENDI:
         mostrar_totais(carregar_vendas(VENDAS, modificado))
+    elif parte == PARA_CONFERIR:
+        mostrar_para_conferir(carregar_vendas(VENDAS, modificado), ver_venda)
     else:
         mostrar_produtos(carregar_produtos(PRODUTOS, produtos_modificados))
 

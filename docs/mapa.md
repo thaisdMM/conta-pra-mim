@@ -74,8 +74,16 @@
   aviso, e em "Outro" o Registrar usa o nome da lista. Um produto novo escrito
   em "Outro" entra na lista com o preço da venda. Em Procurar venda, um aviso
   diz que corrigir muda a venda já registrada.
-- Próxima: as dúvidas da planilha antiga na tela, com protótipo antes. A lista
-  completa está em `docs/melhorias.md`.
+- Feito: as dúvidas da planilha antiga na tela, na branch
+  `feat/duvidas-na-tela`, do jeito "Por assunto" escolhido no protótipo
+  (branch `prototipo/duvidas-na-tela`). O botão novo "❓ Para conferir"
+  (`src/desafio/tela_para_conferir.py`) mostra uma introdução e três grupos:
+  Confira primeiro, Confira quando puder e Só aviso. Cada dúvida aparece num
+  cartão com o número da venda e o botão "Ver esta venda na tabela", que abre
+  Procurar venda só com aquela venda. A dúvida de uma venda apagada não
+  aparece. As frases novas valem também para a aba Para conferir.
+- Próxima: nenhuma tarefa aprovada. A lista completa está em
+  `docs/melhorias.md`.
 - A Maria confere: "argola dourada" e "brinco argola" (R$ 35,00), "colar" e
   "colar dourado" (R$ 89,00) são o mesmo produto? Anel, bolsa pequena e brinco
   pequeno têm dois valores: são dois tipos?

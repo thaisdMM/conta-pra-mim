@@ -89,7 +89,7 @@ def test_gravar_escreve_o_titulo_da_situacao_com_duvida(tmp_path: Path) -> None:
     gravar([ficha(DATA_DEDUZIDA)], caminho)
 
     textos = [linha[0] for linha in load_workbook(caminho)["Para conferir"].values]
-    assert "Datas deduzidas pelas anotações de cima e de baixo" in textos
+    assert "📅 Datas que eu deduzi" in textos
 
 
 def test_chave_da_data_poe_o_dia_antes_do_mes_seguinte() -> None:

@@ -175,6 +175,8 @@ porque li a venda seguinte como 15/09. Ficaram 17/08, a segunda seguinte, e
 | Lista de produtos própria, em vez do preço tirado das vendas, para editar o nome e o preço sem mudar as vendas já registradas | Aceita | Ela pediu que as vendas passadas nunca mudem: um preço novo vale só para as vendas novas, como numa loja |
 | Na lista de produtos, trocar o nome também nas vendas antigas | Recusada | O que foi vendido fica como foi; um erro pontual se corrige na tabela da busca, com aviso |
 | Sugerir o produto enquanto ela digita (`selectbox` com `accept_new_options`) | Adiada | Trocaria os botões da lista; o aviso de nome repetido resolve agora |
+| Mostrar as dúvidas por assunto, em três grupos (Confira primeiro, Confira quando puder, Só aviso), escolhido num protótipo com três jeitos | Aceita | É o jeito que separa o que muda o total do que é só aviso, sem esconder nenhuma dúvida |
+| Não mostrar a dúvida de uma venda apagada da tabela | Aceita | Sem a venda, não há o que conferir nem o que abrir na tabela |
 
 ## Revisão do plano
 

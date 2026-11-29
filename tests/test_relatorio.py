@@ -67,7 +67,7 @@ def test_linha_escrita_nao_vai_para_conferir() -> None:
 
 
 def test_ano_deduzido_vai_para_a_lista_do_ano() -> None:
-    """A data sem ano vira um item curto na lista "Ano deduzido: 2026"."""
+    """A data sem ano vira um item curto na lista "Ano que eu coloquei: 2026"."""
     partes = montar_para_conferir([ficha(38, data=DATA_SEM_ANO)])
 
     assert partes[ANO_DEDUZIDO] == [

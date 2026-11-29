@@ -81,7 +81,9 @@ def test_tela_abre_em_registrar_venda(tela: AppTest) -> None:
     assert tela.title[1].value == "🛍️ Registrar venda"
 
 
-@pytest.mark.parametrize("parte", ["🔎 Procurar venda", "💰 Quanto vendi"])
+@pytest.mark.parametrize(
+    "parte", ["🔎 Procurar venda", "💰 Quanto vendi", "❓ Para conferir"]
+)
 def test_tocar_no_botao_abre_a_parte(tela: AppTest, parte: str) -> None:
     """Tocar num botão mostra só a parte daquele botão."""
     tela.button(key=f"abrir_{parte}").click().run()
@@ -340,3 +342,47 @@ def test_trocar_so_a_maiuscula_do_proprio_produto_salva(tela: AppTest) -> None:
     tela.button(key="salvar_produto").click().run()
 
     assert "Anel" in produtos.ler_produtos(produtos.PRODUTOS)
+
+
+PARA_CONFERIR = "abrir_❓ Para conferir"
+VER_A_PRIMEIRA_DUVIDA = "ver_📅 Datas fora de agosto e setembro_0"
+
+
+def test_para_conferir_explica_as_duvidas_da_planilha_antiga(tela: AppTest) -> None:
+    """A parte Para conferir começa com a introdução azul sobre a planilha antiga."""
+    tela.button(key=PARA_CONFERIR).click().run()
+
+    assert "Na sua planilha antiga" in tela.info[0].value
+
+
+def test_para_conferir_mostra_os_tres_grupos_em_ordem(tela: AppTest) -> None:
+    """Os grupos aparecem do mais importante para o só aviso."""
+    tela.button(key=PARA_CONFERIR).click().run()
+
+    assert [titulo.value for titulo in tela.subheader] == [
+        ":red[🔴 Confira primeiro]",
+        ":orange[🟡 Confira quando puder]",
+        ":gray[⚪ Só aviso]",
+    ]
+
+
+def test_ver_esta_venda_abre_a_tabela_so_com_ela(tela: AppTest) -> None:
+    """O botão do cartão abre Procurar venda com uma venda só, sem a busca."""
+    tela.button(key=PARA_CONFERIR).click().run()
+
+    tela.button(key=VER_A_PRIMEIRA_DUVIDA).click().run()
+
+    assert tela.title[1].value == "🔎 Procurar venda"
+    assert any("Mostrando só a venda nº" in aviso for aviso in avisos(tela))
+    assert len(tela.data_editor[0].value) == 1
+    assert not tela.text_input
+
+
+def test_procurar_outras_vendas_volta_para_a_busca(tela: AppTest) -> None:
+    """Depois de ver uma venda do cartão, o botão volta à busca com todas."""
+    tela.button(key=PARA_CONFERIR).click().run()
+    tela.button(key=VER_A_PRIMEIRA_DUVIDA).click().run()
+
+    tela.button(key="procurar_outras").click().run()
+
+    assert tela.text_input(key="procura").value == ""

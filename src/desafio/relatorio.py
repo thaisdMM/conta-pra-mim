@@ -41,67 +41,67 @@ class ItemParaConferir:
 
 
 MES_FORA_DO_PERIODO = Situacao(
-    "Datas fora de agosto e setembro",
-    "As outras datas são de agosto e setembro; estas ficaram como ela escreveu.",
-)
-MES_DIFERENTE = Situacao(
-    "Datas com o mês diferente das de cima e de baixo",
-    "Ela anota uma linha abaixo da outra, e estas datas têm outro mês que as "
-    "anotações em volta; ficaram como ela escreveu.",
-)
-DIA_FORA_DA_ORDEM = Situacao(
-    "Datas com o dia fora da ordem",
-    "Estas datas não ficam entre a data de cima e a de baixo, no mesmo mês; "
-    "ficaram como ela escreveu.",
+    "📅 Datas fora de agosto e setembro",
+    "Suas vendas são de agosto e setembro. Estas datas são de outro mês; deixei "
+    "como você escreveu.",
 )
 DATAS_PELAS_ANOTACOES_EM_VOLTA = Situacao(
-    "Datas deduzidas pelas anotações de cima e de baixo",
-    'A data estava vazia ou escrita em palavras, como "segunda"; ficou a data '
-    "que as anotações em volta indicam.",
+    "📅 Datas que eu deduzi",
+    'A data estava vazia ou escrita em palavras, como "segunda". Coloquei a data '
+    "que as linhas de cima e de baixo indicam.",
+)
+MES_DIFERENTE = Situacao(
+    "📅 Datas com o mês diferente das linhas de cima e de baixo",
+    "Você anota uma venda embaixo da outra. Nestas, o mês é diferente do das "
+    "linhas de cima e de baixo; deixei como você escreveu.",
 )
 REPETIDAS = Situacao(
-    "Anotações repetidas",
-    "Anotações iguais em tudo: pode ser uma venda só, anotada duas vezes, ou "
-    "duas vendas iguais.",
+    "👯 Anotações repetidas",
+    "Duas linhas iguais em tudo: pode ser uma venda anotada duas vezes ou duas "
+    "vendas iguais.",
 )
 VALORES = Situacao(
-    "Valores para conferir",
-    "Valores diferentes do preço de sempre do produto, ou que estavam vazios.",
+    "💲 Valores diferentes do preço de sempre",
+    "O valor é diferente das outras vendas do mesmo produto, ou estava vazio.",
+)
+DIA_FORA_DA_ORDEM = Situacao(
+    "📅 Datas com o dia fora da ordem",
+    "O dia não fica entre o da linha de cima e o da linha de baixo, no mesmo "
+    "mês; deixei como você escreveu.",
 )
 PRA_QUEM = Situacao(
-    "Pra quem",
-    'O nome da cliente não estava escrito em "pra quem".',
+    "👤 Nome da cliente",
+    'O nome não estava escrito em "pra quem".',
 )
 ENTREGA = Situacao(
-    "Entrega e rastreio",
-    "Não dá para saber se a venda foi na loja ou entregue, ou o código de "
-    "rastreio estava em outra coluna.",
+    "📦 Entrega e rastreio",
+    "Não diz se foi na loja ou entregue, ou o código de rastreio estava em outra "
+    "coluna.",
 )
 PAGAMENTO = Situacao(
-    "Pagamento",
+    "💳 Pagamento",
     "A forma de pagamento foi deduzida ou não foi escrita.",
 )
 ANO_DEDUZIDO = Situacao(
-    "Ano deduzido: 2026",
-    "Estas datas estavam sem ano; ficou 2026, o ano de todas as datas escritas "
-    "com ano.",
+    "📅 Ano que eu coloquei: 2026",
+    "Estas datas estavam sem ano; coloquei 2026, o ano das outras datas.",
 )
 DIA_E_MES_TROCAVEIS = Situacao(
-    "Dia e mês que podiam ser trocados",
-    "Ela escreve datas dos dois jeitos: 8/16/26 é mês/dia, e 16/08 é dia/mês. "
-    "Nestas, as duas leituras existem; ficou a que cai em agosto ou setembro.",
+    "📅 Dia e mês que podiam ser trocados",
+    "Você escreve datas dos dois jeitos, 8/16/26 e 16/08. Nestas, as duas "
+    "leituras existem; ficou a que cai em agosto ou setembro.",
 )
 SO_SEPARADOS = Situacao(
-    "O que eu só separei",
-    "Ela escreveu junto, e a planilha separou em colunas; nada mudou.",
+    "✂️ O que eu só separei",
+    "Você escreveu junto, e eu separei em colunas; nada mudou.",
 )
 SITUACOES = (
     MES_FORA_DO_PERIODO,
-    MES_DIFERENTE,
-    DIA_FORA_DA_ORDEM,
     DATAS_PELAS_ANOTACOES_EM_VOLTA,
+    MES_DIFERENTE,
     REPETIDAS,
     VALORES,
+    DIA_FORA_DA_ORDEM,
     PRA_QUEM,
     ENTREGA,
     PAGAMENTO,
