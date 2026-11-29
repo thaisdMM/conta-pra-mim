@@ -58,7 +58,7 @@ def test_linha_das_vendas_termina_com_a_linha_original() -> None:
     assert linha_das_vendas(ficha(DATA_ESCRITA))[-1] == 14
 
 
-def test_gravar_cria_as_tres_abas(tmp_path: Path) -> None:
+def test_gravar_cria_as_abas_de_leitura_vendas_e_duvidas(tmp_path: Path) -> None:
     """A planilha organizada tem a aba de leitura, as duas de vendas e a de dúvidas."""
     caminho = tmp_path / "organizada.xlsx"
 
@@ -82,7 +82,7 @@ def test_gravar_escreve_o_cabecalho_das_vendas(tmp_path: Path) -> None:
     assert next(aba.iter_rows(values_only=True)) == COLUNAS_DAS_VENDAS
 
 
-def test_gravar_escreve_o_titulo_da_parte_com_duvida(tmp_path: Path) -> None:
+def test_gravar_escreve_o_titulo_da_situacao_com_duvida(tmp_path: Path) -> None:
     """A aba Para conferir traz o título da situação que tem dúvida."""
     caminho = tmp_path / "organizada.xlsx"
 
