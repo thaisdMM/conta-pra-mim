@@ -11,8 +11,9 @@ from desafio.ficha import COLUNA_DA_DATA, Ficha, ler_linhas
 from desafio.organizar import montar_fichas
 from desafio.relatorio import montar_leia_primeiro, montar_para_conferir
 
-ORIGINAL = Path("dados/planilha_original_maria.xlsx")
-ORGANIZADA = Path("dados/planilha_organizada.xlsx")
+DADOS = Path(__file__).resolve().parents[2] / "dados"
+ORIGINAL = DADOS / "planilha_original_maria.xlsx"
+ORGANIZADA = DADOS / "planilha_organizada.xlsx"
 DATA_DUVIDOSA = "Data duvidosa"
 LINHA_ORIGINAL = "Linha original"
 SIM, NAO = "sim", "não"

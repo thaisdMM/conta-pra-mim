@@ -171,6 +171,7 @@ porque li a venda seguinte como 15/09. Ficaram 17/08, a segunda seguinte, e
 | Um arquivo único com todas as vendas, em vez da planilha original com um arquivo de correções por cima | Aceita | Menos código; corrigir, apagar e baixar usam o mesmo arquivo |
 | Guardar as vendas no Google Sheets já nesta versão | Adiada | Não cabia no tempo com segurança; fica como próximo passo, com o link da tela protegido por login |
 | Corrigir na própria tabela da busca, em vez de um botão "Corrigir" que abre o formulário | Aceita | É a versão mais básica; o formulário fica para depois, se a tabela for difícil no celular |
+| Na revisão do código, datas depois de hoje e o dia de hoje pelo relógio do servidor (no Streamlit Cloud, talvez o horário de Londres) | Aceita | Datas erradas eram o maior problema da planilha da Maria; a tela não pode criar o mesmo erro |
 
 ## Revisão do plano
 

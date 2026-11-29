@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -139,3 +140,27 @@ def test_procurar_mostra_so_as_devolucoes(tela: AppTest) -> None:
     tela.radio(key="o_que_mostrar").set_value("Devolução").run()
 
     assert set(tela.data_editor(key="tabela_Devolução_").value["Tipo"]) == {"Devolução"}
+
+
+def test_outro_dia_vai_ate_hoje_no_brasil(tela: AppTest) -> None:
+    """O calendário de "Outro dia" não deixa escolher um dia depois de hoje."""
+    tela.radio(key="quando").set_value("📅 Outro dia").run()
+
+    assert tela.date_input(key="dia").proto.max == vendas.hoje().isoformat()
+
+
+def test_correcao_com_data_depois_de_hoje_nao_e_salva(tela: AppTest) -> None:
+    """Uma data corrigida para depois de hoje não vai para o arquivo e gera aviso."""
+    tela.button(key="abrir_🔎 Procurar venda").click().run()
+    amanha = vendas.hoje() + timedelta(days=1)
+    data_antes = vendas.ler_vendas(vendas.VENDAS)[0]["Data"]
+    tela.session_state["tabela__"] = {
+        "edited_rows": {0: {"Data": f"{amanha:%d/%m/%Y}"}},
+        "added_rows": [],
+        "deleted_rows": [],
+    }
+
+    tela.button(key="salvar_correcoes").click().run()
+
+    assert vendas.ler_vendas(vendas.VENDAS)[0]["Data"] == data_antes
+    assert any("Nada foi salvo" in aviso for aviso in avisos(tela))
