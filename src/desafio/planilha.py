@@ -13,9 +13,12 @@ from desafio.relatorio import montar_leia_primeiro, montar_para_conferir
 
 ORIGINAL = Path("dados/planilha_original_maria.xlsx")
 ORGANIZADA = Path("dados/planilha_organizada.xlsx")
+DATA_DUVIDOSA = "Data duvidosa"
+LINHA_ORIGINAL = "Linha original"
+SIM, NAO = "sim", "não"
 COLUNAS_DAS_VENDAS = (
     "Data",
-    "Data duvidosa",
+    DATA_DUVIDOSA,
     "Tipo",
     "Produto",
     "Pra quem",
@@ -28,7 +31,7 @@ COLUNAS_DAS_VENDAS = (
     "Como entregou",
     "Rastreio",
     "Observação",
-    "Linha original",
+    LINHA_ORIGINAL,
 )
 COLUNAS_DE_PARA_CONFERIR = ("Linha original", "Venda", "O que ficou", "Onde conferir")
 VENDAS_POR_DATA = "Vendas por data"
@@ -62,7 +65,7 @@ def linha_das_vendas(ficha: Ficha) -> list[str | int]:
     """
     return [
         ficha.data.valor,
-        "sim" if ficha.data.duvidosa else "não",
+        SIM if ficha.data.duvidosa else NAO,
         ficha.tipo.valor,
         ficha.produto.valor,
         ficha.pra_quem.valor,

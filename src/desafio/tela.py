@@ -6,6 +6,7 @@ Rodar: uv run streamlit run src/desafio/tela.py
 import calendar
 from datetime import date, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import streamlit
 
@@ -15,25 +16,27 @@ from desafio.pagamento import (
     CARTAO_DE_DEBITO,
     FORMAS_FORA_DO_CARTAO,
 )
-from desafio.planilha import ORIGINAL
+from desafio.planilha import DATA_DUVIDOSA, LINHA_ORIGINAL, ORIGINAL
+from desafio.tipo import COMPRA_DE_ESTOQUE, DEVOLUCAO, VENDA
 from desafio.valor import escrever_reais_na_tela
 from desafio.vendas import (
     ENTREGA,
     LOJA,
+    NUMERO,
     OUTRA_ENTREGA,
     VENDAS,
     VENDAS_NOVAS,
     EscolhasDaVenda,
     Venda,
-    abrir_vendas,
     achar_posicoes,
     contar_sem_data,
-    corrigir_vendas,
+    criar_arquivo_das_vendas,
     gravar_venda_nova,
-    gravar_vendas,
+    ler_vendas,
     meses_com_vendas,
     montar_venda_nova,
     precos_sugeridos,
+    salvar_correcoes,
     total_vendido,
 )
 
@@ -42,7 +45,14 @@ OUTRO_PRODUTO = "✏️ Outro"
 NAO_SEI_A_BANDEIRA = "Não sei"
 VENDA_SALVA = "venda_salva"
 CORRECOES_SALVAS = "correcoes_salvas"
-COLUNAS_QUE_NAO_MUDAM = ["Data duvidosa", "Linha original"]
+NUMEROS_MOSTRADOS = "numeros_mostrados"
+COLUNAS_QUE_NAO_MUDAM = [NUMERO, DATA_DUVIDOSA, LINHA_ORIGINAL]
+O_QUE_MOSTRAR = {
+    "": "📋 Tudo",
+    VENDA: "🛍️ Só as vendas",
+    DEVOLUCAO: "↩️ Devoluções",
+    COMPRA_DE_ESTOQUE: "📦 Compras de estoque",
+}
 TIPO_DO_EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 PARTE = "parte"
 REGISTRAR, PROCURAR, QUANTO_VENDI = (
@@ -94,6 +104,66 @@ h1 { font-size: 40px; }
 h1#vendas-da-maria { font-size: 54px; }
 </style>
 """
+
+
+@streamlit.cache_data
+def carregar_vendas(caminho: Path, modificado: int) -> list[Venda]:
+    """Lê as vendas uma vez só, até o arquivo mudar.
+
+    Args:
+        caminho: O arquivo das vendas.
+        modificado: A hora da última mudança do arquivo; quando muda, lê de novo.
+
+    Returns:
+        Todas as vendas, na ordem do arquivo.
+    """
+    return ler_vendas(caminho)
+
+
+@streamlit.cache_data
+def carregar_precos(caminho: Path, modificado: int) -> dict[str, Decimal]:
+    """Calcula o preço de cada produto uma vez só, até o arquivo mudar.
+
+    Args:
+        caminho: O arquivo das vendas.
+        modificado: A hora da última mudança do arquivo; quando muda, calcula de novo.
+
+    Returns:
+        O preço sugerido de cada produto, em ordem alfabética.
+    """
+    return precos_sugeridos(carregar_vendas(caminho, modificado))
+
+
+@streamlit.cache_data
+def carregar_posicoes(
+    caminho: Path, modificado: int, palavra: str, tipo: str
+) -> list[int]:
+    """Procura a palavra uma vez só para cada busca, até o arquivo mudar.
+
+    Args:
+        caminho: O arquivo das vendas.
+        modificado: A hora da última mudança do arquivo; quando muda, procura de novo.
+        palavra: O que ela escreveu na busca.
+        tipo: Só os lançamentos deste tipo; todos, quando vazio.
+
+    Returns:
+        A posição de cada venda achada.
+    """
+    return achar_posicoes(carregar_vendas(caminho, modificado), palavra, tipo)
+
+
+@streamlit.cache_data
+def carregar_arquivo(caminho: Path, modificado: int) -> bytes:
+    """Lê o arquivo para o botão de baixar uma vez só, até o arquivo mudar.
+
+    Args:
+        caminho: O arquivo das vendas.
+        modificado: A hora da última mudança do arquivo; quando muda, lê de novo.
+
+    Returns:
+        O conteúdo do arquivo.
+    """
+    return caminho.read_bytes()
 
 
 def escolher(titulo: str, opcoes: list[str], chave: str) -> str | None:
@@ -262,30 +332,42 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
         streamlit.rerun()
 
 
-def mostrar_busca(vendas: list[Venda]) -> None:
+def mostrar_busca(modificado: int) -> None:
     """Mostra a busca, a tabela para corrigir e apagar, e o botão de baixar.
 
     Args:
-        vendas: Todas as vendas, do arquivo único.
+        modificado: A hora da última mudança do arquivo das vendas.
     """
     if streamlit.session_state.pop(CORRECOES_SALVAS, False):
         streamlit.success("✅ Correções salvas.")
+    tipo = streamlit.radio(
+        "O que mostrar",
+        list(O_QUE_MOSTRAR),
+        format_func=O_QUE_MOSTRAR.__getitem__,
+        key="o_que_mostrar",
+    )
     palavra = streamlit.text_input(
         "Escreva um nome, um produto ou um código",
         type="search",
         placeholder="Procurar",
         key="procura",
     )
-    posicoes = achar_posicoes(vendas, palavra or "")
-    if palavra:
+    vendas = carregar_vendas(VENDAS, modificado)
+    posicoes = carregar_posicoes(VENDAS, modificado, palavra or "", tipo or "")
+    if palavra or tipo:
         streamlit.write(f"Achei **{len(posicoes)}** anotação(ões).")
     streamlit.caption(
         "Para corrigir, toque na célula e escreva. Para apagar, marque a linha "
-        "e toque na lixeira. Depois, toque em Salvar correções."
+        "e toque na lixeira. Depois, toque em Salvar correções, antes de "
+        "procurar outra coisa."
     )
-    tabela = f"tabela_{palavra}"
+    mostradas = [vendas[posicao] for posicao in posicoes]
+    numeros = [venda[NUMERO] for venda in mostradas]
+    numeros_antes = streamlit.session_state.get(NUMEROS_MOSTRADOS, numeros)
+    streamlit.session_state[NUMEROS_MOSTRADOS] = numeros
+    tabela = f"tabela_{tipo}_{palavra}"
     streamlit.data_editor(
-        [vendas[posicao] for posicao in posicoes],
+        mostradas,
         hide_index=True,
         num_rows="delete",
         disabled=COLUNAS_QUE_NAO_MUDAM,
@@ -293,18 +375,15 @@ def mostrar_busca(vendas: list[Venda]) -> None:
     )
     if streamlit.button("💾 Salvar correções", width="stretch", key="salvar_correcoes"):
         mudancas = streamlit.session_state[tabela]
-        gravar_vendas(
-            corrigir_vendas(
-                vendas, posicoes, mudancas["edited_rows"], mudancas["deleted_rows"]
-            ),
-            VENDAS,
+        salvar_correcoes(
+            VENDAS, numeros_antes, mudancas["edited_rows"], mudancas["deleted_rows"]
         )
         del streamlit.session_state[tabela]
         streamlit.session_state[CORRECOES_SALVAS] = True
         streamlit.rerun()
     streamlit.download_button(
         "⬇️ Baixar minhas vendas",
-        data=VENDAS.read_bytes(),
+        data=carregar_arquivo(VENDAS, modificado),
         file_name="minhas_vendas.xlsx",
         mime=TIPO_DO_EXCEL,
         width="stretch",
@@ -402,16 +481,17 @@ def main() -> None:
     streamlit.title(
         "Vendas da Maria", anchor="vendas-da-maria", text_alignment="center"
     )
-    vendas = abrir_vendas(VENDAS, ORIGINAL, VENDAS_NOVAS)
+    criar_arquivo_das_vendas(VENDAS, ORIGINAL, VENDAS_NOVAS)
+    modificado = VENDAS.stat().st_mtime_ns
     parte = escolher_parte()
     streamlit.divider()
     streamlit.title(parte)
     if parte == REGISTRAR:
-        mostrar_registro(precos_sugeridos(vendas))
+        mostrar_registro(carregar_precos(VENDAS, modificado))
     elif parte == PROCURAR:
-        mostrar_busca(vendas)
+        mostrar_busca(modificado)
     else:
-        mostrar_totais(vendas)
+        mostrar_totais(carregar_vendas(VENDAS, modificado))
 
 
 main()

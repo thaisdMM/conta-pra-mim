@@ -111,7 +111,7 @@ def test_procurar_mostra_a_tabela_com_todas_as_vendas(tela: AppTest) -> None:
     """Sem palavra na busca, a tabela para corrigir mostra todas as vendas."""
     tela.button(key="abrir_🔎 Procurar venda").click().run()
 
-    assert len(tela.data_editor(key="tabela_").value) == len(
+    assert len(tela.data_editor(key="tabela__").value) == len(
         vendas.ler_vendas(vendas.VENDAS)
     )
 
@@ -130,3 +130,12 @@ def test_venda_salva_vai_para_o_arquivo_unico(tela: AppTest) -> None:
     tela.button(key=BOTAO_DE_SALVAR).click().run()
 
     assert vendas.ler_vendas(vendas.VENDAS)[-1]["Produto"] == "anel"
+
+
+def test_procurar_mostra_so_as_devolucoes(tela: AppTest) -> None:
+    """Ao escolher Devoluções, a tabela mostra só as devoluções."""
+    tela.button(key="abrir_🔎 Procurar venda").click().run()
+
+    tela.radio(key="o_que_mostrar").set_value("Devolução").run()
+
+    assert set(tela.data_editor(key="tabela_Devolução_").value["Tipo"]) == {"Devolução"}

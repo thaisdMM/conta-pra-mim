@@ -10,16 +10,17 @@ from desafio.vendas import (
     EscolhasDaVenda,
     Total,
     Venda,
-    abrir_vendas,
+    achar_posicoes,
     contar_sem_data,
     corrigir_vendas,
+    criar_arquivo_das_vendas,
+    gravar_arquivo_das_vendas,
     gravar_venda_nova,
-    gravar_vendas,
     ler_vendas,
     meses_com_vendas,
     montar_venda_nova,
     precos_sugeridos,
-    procurar,
+    salvar_correcoes,
     total_vendido,
     vendas_antigas,
 )
@@ -138,66 +139,129 @@ def test_gravar_venda_nova_acrescenta_sem_apagar_as_anteriores(tmp_path: Path) -
     gravar_venda_nova(primeira, caminho)
     gravar_venda_nova(segunda, caminho)
 
-    assert ler_vendas(caminho) == [primeira, segunda]
+    assert ler_vendas(caminho) == [
+        primeira | {"Número": "1"},
+        segunda | {"Número": "2"},
+    ]
 
 
-def test_abrir_vendas_cria_o_arquivo_com_as_antigas_e_as_novas(tmp_path: Path) -> None:
-    """Na primeira vez, o arquivo único recebe as vendas antigas e depois as novas."""
+def test_venda_nova_recebe_o_numero_depois_do_maior(tmp_path: Path) -> None:
+    """Depois de uma venda apagada, a nova não repete o número de outra."""
+    caminho = tmp_path / "vendas.xlsx"
+    gravar_arquivo_das_vendas([venda(Número="1"), venda(Número="5")], caminho)
+
+    gravar_venda_nova(montar_venda_nova(ANEL_NO_PIX), caminho)
+
+    assert ler_vendas(caminho)[-1]["Número"] == "6"
+
+
+def test_gravar_arquivo_nao_deixa_o_arquivo_temporario(tmp_path: Path) -> None:
+    """Depois de gravar, na pasta só fica o arquivo das vendas."""
+    caminho = tmp_path / "vendas.xlsx"
+
+    gravar_arquivo_das_vendas([venda(Número="1")], caminho)
+
+    assert [arquivo.name for arquivo in tmp_path.iterdir()] == ["vendas.xlsx"]
+
+
+def test_gravar_arquivo_aceita_venda_sem_alguma_coluna(tmp_path: Path) -> None:
+    """Uma venda sem alguma coluna é gravada com essa coluna vazia."""
+    caminho = tmp_path / "vendas.xlsx"
+
+    gravar_arquivo_das_vendas([{"Número": "1", "Produto": "anel"}], caminho)
+
+    assert ler_vendas(caminho)[0]["Data"] == ""
+
+
+def test_ler_vendas_numera_o_arquivo_sem_numero(tmp_path: Path) -> None:
+    """Um arquivo antigo, sem a coluna Número, é lido com as vendas numeradas."""
+    caminho = tmp_path / "vendas.xlsx"
+    gravar_arquivo_das_vendas([venda(), venda()], caminho)
+
+    assert [lida["Número"] for lida in ler_vendas(caminho)] == ["1", "2"]
+
+
+def test_criar_arquivo_junta_as_antigas_e_as_novas(tmp_path: Path) -> None:
+    """O arquivo único nasce com as vendas antigas e depois as novas, numeradas."""
+    caminho = tmp_path / "vendas.xlsx"
     vendas_novas = tmp_path / "vendas_novas.xlsx"
     nova = montar_venda_nova(replace(ANEL_NO_PIX, produto="cinto"))
     gravar_venda_nova(nova, vendas_novas)
 
-    abertas = abrir_vendas(tmp_path / "vendas.xlsx", ORIGINAL, vendas_novas)
+    criar_arquivo_das_vendas(caminho, ORIGINAL, vendas_novas)
 
-    assert abertas == [*vendas_antigas(ORIGINAL), nova]
+    antigas = vendas_antigas(ORIGINAL)
+    assert ler_vendas(caminho) == [
+        *(
+            antiga | {"Número": str(numero)}
+            for numero, antiga in enumerate(antigas, start=1)
+        ),
+        nova | {"Número": str(len(antigas) + 1)},
+    ]
 
 
-def test_abrir_vendas_le_o_arquivo_que_ja_existe(tmp_path: Path) -> None:
-    """Depois de criado, o arquivo único é lido como está, sem a planilha original."""
+def test_criar_arquivo_nao_mexe_no_arquivo_que_ja_existe(tmp_path: Path) -> None:
+    """Se o arquivo único já existe, ele fica como está."""
     caminho = tmp_path / "vendas.xlsx"
-    corrigida = montar_venda_nova(ANEL_NO_PIX)
-    gravar_vendas([corrigida], caminho)
+    corrigida = venda(Número="1", Produto="anel")
+    gravar_arquivo_das_vendas([corrigida], caminho)
 
-    abertas = abrir_vendas(caminho, ORIGINAL, tmp_path / "vendas_novas.xlsx")
+    criar_arquivo_das_vendas(caminho, ORIGINAL, tmp_path / "vendas_novas.xlsx")
 
-    assert abertas == [corrigida]
+    assert ler_vendas(caminho) == [corrigida]
 
 
-def test_procurar_acha_parte_do_codigo_em_qualquer_coluna() -> None:
+def test_achar_posicoes_acha_parte_do_codigo_em_qualquer_coluna() -> None:
     """ "AA123" acha a venda com o rastreio AA123456789BR."""
-    com_rastreio = venda(Rastreio="AA123456789BR")
+    vendas = [venda(Produto="anel"), venda(Rastreio="AA123456789BR")]
 
-    assert procurar([com_rastreio, venda(Produto="anel")], "aa123") == [com_rastreio]
+    assert achar_posicoes(vendas, "aa123") == [1]
 
 
-def test_procurar_ignora_acento() -> None:
+def test_achar_posicoes_ignora_acento() -> None:
     """ "lenco" acha a venda de lenço."""
-    lenco = venda(Produto="lenço")
-
-    assert procurar([lenco], "lenco") == [lenco]
+    assert achar_posicoes([venda(Produto="lenço")], "lenco") == [0]
 
 
-def test_corrigir_vendas_muda_a_venda_achada_na_busca() -> None:
-    """A correção na linha da tabela vai para a venda certa da lista completa."""
-    vendas = [venda(Produto="anel"), venda(Produto="tiara", Valor="30,00")]
+def test_achar_posicoes_mostra_so_o_tipo_escolhido() -> None:
+    """Com o tipo Devolução, a busca mostra só as devoluções."""
+    vendas = [venda(Produto="anel"), venda(Produto="anel", Tipo="Devolução")]
 
-    corrigidas = corrigir_vendas(vendas, [1], {0: {"Valor": "35,00"}}, [])
+    assert achar_posicoes(vendas, "", "Devolução") == [1]
+
+
+def test_corrigir_vendas_muda_a_venda_pelo_numero() -> None:
+    """A correção na linha da tabela vai para a venda com o mesmo número."""
+    vendas = [venda(Número="1"), venda(Número="2", Valor="30,00")]
+
+    corrigidas = corrigir_vendas(vendas, ["2"], {0: {"Valor": "35,00"}}, [])
 
     assert corrigidas == [vendas[0], vendas[1] | {"Valor": "35,00"}]
 
 
 def test_corrigir_vendas_tira_a_venda_apagada() -> None:
     """A linha apagada na tabela sai da lista completa, e as outras ficam."""
-    vendas = [venda(Produto="anel"), venda(Produto="tiara")]
+    vendas = [venda(Número="1"), venda(Número="2")]
 
-    assert corrigir_vendas(vendas, [0, 1], {}, [0]) == [vendas[1]]
+    assert corrigir_vendas(vendas, ["1", "2"], {}, [0]) == [vendas[1]]
+
+
+def test_corrigir_vendas_acha_a_venda_mesmo_com_outra_apagada_antes() -> None:
+    """Se outra venda saiu do arquivo antes de salvar, a correção não muda de venda."""
+    vendas_na_hora_de_salvar = [venda(Número="2"), venda(Número="3")]
+
+    corrigidas = corrigir_vendas(
+        vendas_na_hora_de_salvar, ["1", "2", "3"], {2: {"Produto": "tiara"}}, []
+    )
+
+    assert [corrigida["Produto"] for corrigida in corrigidas] == ["", "tiara"]
 
 
 def test_corrigir_a_data_tira_a_duvida() -> None:
-    """Quando ela corrige a data, a data deixa de ser duvidosa."""
-    duvidosa = venda(Data="10/08/2026", Data_duvidosa="sim")
+    """Quando ela corrige a data para uma data válida, a data deixa de ser duvidosa."""
+    duvidosa = venda(Número="1", Data="10/08/2026", Data_duvidosa="sim")
 
-    corrigidas = corrigir_vendas([duvidosa], [0], {0: {"Data": "11/08/2026"}}, [])
+    corrigidas = corrigir_vendas([duvidosa], ["1"], {0: {"Data": "11/08/2026"}}, [])
 
     assert (corrigidas[0]["Data"], corrigidas[0]["Data duvidosa"]) == (
         "11/08/2026",
@@ -205,13 +269,33 @@ def test_corrigir_a_data_tira_a_duvida() -> None:
     )
 
 
+@pytest.mark.parametrize("data", ["", "11/8"])
+def test_corrigir_para_data_invalida_mantem_a_duvida(data: str) -> None:
+    """Uma data vazia ou fora do formato DD/MM/AAAA continua duvidosa."""
+    duvidosa = venda(Número="1", Data="10/08/2026", Data_duvidosa="sim")
+
+    corrigidas = corrigir_vendas([duvidosa], ["1"], {0: {"Data": data}}, [])
+
+    assert corrigidas[0]["Data duvidosa"] == "sim"
+
+
 def test_corrigir_vendas_deixa_vazia_a_celula_apagada() -> None:
     """Quando ela apaga o texto de uma célula, a coluna fica vazia."""
     corrigidas = corrigir_vendas(
-        [venda(Rastreio="AA1")], [0], {0: {"Rastreio": None}}, []
+        [venda(Número="1", Rastreio="AA1")], ["1"], {0: {"Rastreio": None}}, []
     )
 
     assert corrigidas[0]["Rastreio"] == ""
+
+
+def test_salvar_correcoes_grava_no_arquivo(tmp_path: Path) -> None:
+    """As correções salvas ficam no arquivo das vendas."""
+    caminho = tmp_path / "vendas.xlsx"
+    gravar_arquivo_das_vendas([venda(Número="1", Produto="anel")], caminho)
+
+    salvar_correcoes(caminho, ["1"], {0: {"Produto": "tiara"}}, [])
+
+    assert ler_vendas(caminho)[0]["Produto"] == "tiara"
 
 
 def test_precos_sugeridos_usa_o_valor_mais_comum_em_ordem_alfabetica() -> None:
@@ -266,9 +350,11 @@ def test_contar_sem_data_conta_so_as_vendas_sem_data() -> None:
 
 def test_vendas_antigas_acham_o_rastreio_da_planilha_real() -> None:
     """Na planilha real da Maria, "AA123" acha a venda com AA123456789BR."""
-    achadas = procurar(vendas_antigas(ORIGINAL), "AA123")
+    antigas = vendas_antigas(ORIGINAL)
 
-    assert [achada["Rastreio"] for achada in achadas] == ["AA123456789BR"]
+    posicoes = achar_posicoes(antigas, "AA123")
+
+    assert [antigas[posicao]["Rastreio"] for posicao in posicoes] == ["AA123456789BR"]
 
 
 def test_total_de_agosto_bate_com_a_planilha_real() -> None:

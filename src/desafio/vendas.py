@@ -1,5 +1,6 @@
 """Lê, monta, grava, procura e soma as vendas que a tela mostra, sem Streamlit."""
 
+import os
 import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
@@ -17,13 +18,21 @@ from desafio.pagamento import (
     CARTAO_DE_DEBITO,
     NAO_FOI_NO_CARTAO,
 )
-from desafio.planilha import COLUNAS_DAS_VENDAS, linha_das_vendas, organizar
+from desafio.planilha import (
+    COLUNAS_DAS_VENDAS,
+    DATA_DUVIDOSA,
+    NAO,
+    SIM,
+    linha_das_vendas,
+    organizar,
+)
 from desafio.tipo import VENDA
 from desafio.valor import formatar_reais, ler_reais
 
 VENDAS = Path("dados/vendas.xlsx")
 VENDAS_NOVAS = Path("dados/vendas_novas.xlsx")
-TITULO_DA_ABA = "Vendas"
+NUMERO = "Número"
+COLUNAS_DO_ARQUIVO = (NUMERO, *COLUNAS_DAS_VENDAS)
 LINHA_DA_VENDA_NOVA = "nova"
 LOJA = "Loja"
 ENTREGA = "Entrega"
@@ -98,8 +107,40 @@ def vendas_antigas(caminho: Path) -> list[Venda]:
     ]
 
 
+def texto_da_celula(valor: object) -> str:
+    """Escreve o valor de uma célula como texto.
+
+    Args:
+        valor: O valor da célula.
+
+    Returns:
+        O valor em texto; vazio quando a célula está vazia.
+    """
+    return "" if valor is None else str(valor)
+
+
+def numerar(vendas: Sequence[Venda]) -> list[Venda]:
+    """Dá um número às vendas que ainda não têm, depois do maior número usado.
+
+    Args:
+        vendas: As vendas.
+
+    Returns:
+        As vendas na mesma ordem, cada uma com o seu número.
+    """
+    usados = [int(venda[NUMERO]) for venda in vendas if venda.get(NUMERO)]
+    proximo = max(usados, default=0) + 1
+    numeradas = []
+    for venda in vendas:
+        if not venda.get(NUMERO):
+            venda = venda | {NUMERO: str(proximo)}
+            proximo += 1
+        numeradas.append(venda)
+    return numeradas
+
+
 def ler_vendas(caminho: Path) -> list[Venda]:
-    """Lê as vendas de um arquivo .xlsx com as colunas de COLUNAS_DAS_VENDAS.
+    """Lê as vendas do arquivo único, cada uma com o seu número.
 
     Args:
         caminho: O arquivo das vendas.
@@ -112,57 +153,60 @@ def ler_vendas(caminho: Path) -> list[Venda]:
     pasta = load_workbook(caminho, read_only=True)
     linhas = pasta.worksheets[0].iter_rows(values_only=True)
     cabecalho = [str(valor) for valor in next(linhas)]
-    vendas = [
-        dict(zip(cabecalho, ("" if valor is None else str(valor) for valor in linha)))
-        for linha in linhas
-    ]
+    vendas = [dict(zip(cabecalho, map(texto_da_celula, linha))) for linha in linhas]
     pasta.close()
-    return vendas
+    return numerar(vendas)
 
 
-def gravar_vendas(vendas: Sequence[Venda], caminho: Path) -> None:
+def gravar_arquivo_das_vendas(vendas: Sequence[Venda], caminho: Path) -> None:
     """Grava todas as vendas no arquivo, no lugar do que estava lá.
 
+    Grava primeiro num arquivo temporário e só depois troca pelo verdadeiro,
+    para o arquivo nunca ficar pela metade.
+
     Args:
-        vendas: As vendas, com as colunas de COLUNAS_DAS_VENDAS.
+        vendas: As vendas, com as colunas de COLUNAS_DO_ARQUIVO.
         caminho: O arquivo das vendas.
     """
     pasta = Workbook()
     aba = pasta.worksheets[0]
-    aba.title = TITULO_DA_ABA
-    aba.append(COLUNAS_DAS_VENDAS)
+    aba.title = "Vendas"
+    aba.append(COLUNAS_DO_ARQUIVO)
     for venda in vendas:
-        aba.append([venda[coluna] for coluna in COLUNAS_DAS_VENDAS])
-    pasta.save(caminho)
+        aba.append([venda.get(coluna, "") for coluna in COLUNAS_DO_ARQUIVO])
+    temporario = caminho.with_name(f"{caminho.name}.tmp")
+    pasta.save(temporario)
+    os.replace(temporario, caminho)
 
 
 def gravar_venda_nova(venda: Venda, caminho: Path) -> None:
-    """Acrescenta uma venda ao fim do arquivo das vendas, criando-o se não existe.
+    """Acrescenta uma venda ao fim do arquivo das vendas, com o próximo número.
 
     Args:
         venda: A venda, com as colunas de COLUNAS_DAS_VENDAS.
         caminho: O arquivo das vendas.
     """
-    gravar_vendas([*ler_vendas(caminho), venda], caminho)
+    gravar_arquivo_das_vendas(numerar([*ler_vendas(caminho), venda]), caminho)
 
 
-def abrir_vendas(caminho: Path, original: Path, vendas_novas: Path) -> list[Venda]:
-    """Lê o arquivo único das vendas, criando-o na primeira vez.
+def criar_arquivo_das_vendas(caminho: Path, original: Path, vendas_novas: Path) -> None:
+    """Cria o arquivo único das vendas, quando ele ainda não existe.
 
-    Na primeira vez, o arquivo recebe as vendas antigas, organizadas a partir
-    da planilha original, e depois as vendas novas que já estavam gravadas.
+    O arquivo recebe as vendas antigas, organizadas a partir da planilha
+    original, e depois as vendas novas que já estavam gravadas.
 
     Args:
         caminho: O arquivo único das vendas.
         original: A planilha original, que nunca é alterada.
         vendas_novas: O arquivo antigo das vendas registradas pela tela.
-
-    Returns:
-        Todas as vendas, na ordem do arquivo único.
     """
     if not caminho.exists():
-        gravar_vendas([*vendas_antigas(original), *ler_vendas(vendas_novas)], caminho)
-    return ler_vendas(caminho)
+        novas = [
+            {coluna: valor for coluna, valor in venda.items() if coluna != NUMERO}
+            for venda in ler_vendas(vendas_novas)
+        ]
+        todas = [*vendas_antigas(original), *novas]
+        gravar_arquivo_das_vendas(numerar(todas), caminho)
 
 
 def bandeira_e_vezes(escolhas: EscolhasDaVenda) -> tuple[str, str]:
@@ -215,7 +259,7 @@ def montar_venda_nova(escolhas: EscolhasDaVenda) -> Venda:
     como_entregou, rastreio = como_entregou_e_rastreio(escolhas)
     valores = (
         f"{escolhas.dia:%d/%m/%Y}",
-        "não",
+        NAO,
         VENDA,
         escolhas.produto.strip(),
         escolhas.pra_quem.strip(),
@@ -248,73 +292,81 @@ def sem_acento(texto: str) -> str:
     ).lower()
 
 
-def achar_posicoes(vendas: Sequence[Venda], palavra: str) -> list[int]:
+def achar_posicoes(vendas: Sequence[Venda], palavra: str, tipo: str = "") -> list[int]:
     """Acha onde estão as vendas que têm a palavra, sem ligar para acento.
 
     Args:
         vendas: As vendas.
         palavra: O que ela escreveu na busca.
+        tipo: Só os lançamentos deste tipo; todos, quando vazio.
 
     Returns:
-        A posição de cada venda achada na lista; todas, quando a palavra está vazia.
+        A posição de cada venda achada na lista; todas as do tipo, quando a
+        palavra está vazia.
     """
     procurada = sem_acento(palavra.strip())
     return [
         posicao
         for posicao, venda in enumerate(vendas)
-        if any(procurada in sem_acento(valor) for valor in venda.values())
+        if (not tipo or venda["Tipo"] == tipo)
+        and any(procurada in sem_acento(valor) for valor in venda.values())
     ]
-
-
-def procurar(vendas: Sequence[Venda], palavra: str) -> list[Venda]:
-    """Acha as vendas que têm a palavra em qualquer coluna, sem ligar para acento.
-
-    Args:
-        vendas: As vendas.
-        palavra: O que ela escreveu na busca.
-
-    Returns:
-        As vendas que têm a palavra; todas, quando a palavra está vazia.
-    """
-    return [vendas[posicao] for posicao in achar_posicoes(vendas, palavra)]
 
 
 def corrigir_vendas(
     vendas: Sequence[Venda],
-    mostradas: Sequence[int],
+    mostradas: Sequence[str],
     corrigidas: Mapping[int, Mapping[str, object]],
     apagadas: Sequence[int],
 ) -> list[Venda]:
     """Aplica as correções e as vendas apagadas na tabela da tela.
 
-    A data corrigida deixa de ser duvidosa.
+    Cada linha da tabela é achada pelo número da venda, não pela posição. A
+    data corrigida para uma data válida deixa de ser duvidosa.
 
     Args:
         vendas: Todas as vendas.
-        mostradas: A posição, em vendas, de cada linha mostrada na tabela.
+        mostradas: O número da venda de cada linha mostrada na tabela.
         corrigidas: As colunas mudadas em cada linha da tabela.
         apagadas: As linhas apagadas da tabela.
 
     Returns:
         Todas as vendas, com as correções e sem as apagadas.
     """
-    corrigidas_por_posicao = {
+    corrigidas_por_numero = {
         mostradas[linha]: colunas for linha, colunas in corrigidas.items()
     }
-    apagadas_por_posicao = {mostradas[linha] for linha in apagadas}
+    apagadas_por_numero = {mostradas[linha] for linha in apagadas}
     resultado = []
-    for posicao, venda in enumerate(vendas):
-        if posicao in apagadas_por_posicao:
+    for venda in vendas:
+        if venda[NUMERO] in apagadas_por_numero:
             continue
-        colunas = corrigidas_por_posicao.get(posicao, {})
+        colunas = corrigidas_por_numero.get(venda[NUMERO], {})
         corrigida = venda | {
-            coluna: "" if valor is None else str(valor)
-            for coluna, valor in colunas.items()
+            coluna: texto_da_celula(valor) for coluna, valor in colunas.items()
         }
-        if "Data" in colunas:
-            corrigida["Data duvidosa"] = "não"
+        if "Data" in colunas and ler_data(corrigida["Data"]) is not None:
+            corrigida[DATA_DUVIDOSA] = NAO
         resultado.append(corrigida)
     return resultado
+
+
+def salvar_correcoes(
+    caminho: Path,
+    mostradas: Sequence[str],
+    corrigidas: Mapping[int, Mapping[str, object]],
+    apagadas: Sequence[int],
+) -> None:
+    """Lê o arquivo na hora de salvar, aplica as correções e grava.
+
+    Args:
+        caminho: O arquivo das vendas.
+        mostradas: O número da venda de cada linha mostrada na tabela.
+        corrigidas: As colunas mudadas em cada linha da tabela.
+        apagadas: As linhas apagadas da tabela.
+    """
+    vendas = corrigir_vendas(ler_vendas(caminho), mostradas, corrigidas, apagadas)
+    gravar_arquivo_das_vendas(vendas, caminho)
 
 
 def precos_sugeridos(vendas: Sequence[Venda]) -> dict[str, Decimal]:
@@ -387,7 +439,7 @@ def total_vendido(vendas: Sequence[Venda], inicio: date, fim: date) -> Total:
     return Total(
         valor=sum((valor for valor in valores if valor is not None), Decimal(0)),
         quantidade=len(no_periodo),
-        com_data_duvidosa=sum(venda["Data duvidosa"] == "sim" for venda in no_periodo),
+        com_data_duvidosa=sum(venda[DATA_DUVIDOSA] == SIM for venda in no_periodo),
         sem_valor=valores.count(None),
     )
 
