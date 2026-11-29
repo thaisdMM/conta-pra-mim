@@ -39,6 +39,12 @@ PIX, DINHEIRO, FIADO = FORMAS_FORA_DO_CARTAO
 OUTRO_PRODUTO = "✏️ Outro"
 NAO_SEI_A_BANDEIRA = "Não sei"
 VENDA_SALVA = "venda_salva"
+PARTE = "parte"
+REGISTRAR, PROCURAR, QUANTO_VENDI = (
+    "🛍️ Registrar venda",
+    "🔎 Procurar venda",
+    "💰 Quanto vendi",
+)
 HOJE, ONTEM, OUTRO_DIA = "Hoje", "Ontem", "📅 Outro dia"
 PAGAMENTOS = {
     PIX: "📱 Pix",
@@ -63,6 +69,16 @@ NOMES_DOS_MESES = (
     "novembro",
     "dezembro",
 )
+IR_PARA_O_TOPO = """
+<script>
+setTimeout(() => {
+  window.scrollTo({top: 0});
+  document
+    .querySelectorAll('[data-testid="stMain"], [data-testid="stAppViewContainer"]')
+    .forEach((parte) => parte.scrollTo({top: 0}));
+}, 300);
+</script>
+"""
 ESTILO = """
 <style>
 html, body, [class*="st-"] { font-size: 21px; }
@@ -70,6 +86,7 @@ div[role="radiogroup"] label { padding: 8px 0; }
 div[role="radiogroup"] label p { font-size: 22px; }
 div.stButton button { font-size: 22px; min-height: 60px; }
 h1 { font-size: 40px; }
+h1#vendas-da-maria { font-size: 54px; }
 </style>
 """
 
@@ -120,15 +137,16 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
     Args:
         precos: O preço sugerido de cada produto, em ordem alfabética.
     """
-    if streamlit.session_state.get("produto"):
-        streamlit.session_state.pop(VENDA_SALVA, None)
-    if VENDA_SALVA in streamlit.session_state:
-        streamlit.success(streamlit.session_state[VENDA_SALVA])
+    if venda_salva := streamlit.session_state.pop(VENDA_SALVA, None):
+        streamlit.success(venda_salva)
+        streamlit.html(IR_PARA_O_TOPO, unsafe_allow_javascript=True)
     streamlit.header("1. O que você vendeu?")
     escolha = escolher("Produto", [*precos, OUTRO_PRODUTO], "produto")
     produto = escolha or ""
     if escolha == OUTRO_PRODUTO:
-        produto = streamlit.text_input("Escreva o que vendeu", key="outro_produto")
+        produto = streamlit.text_input(
+            "Escreva o que vendeu", placeholder="Ex.: brinco", key="outro_produto"
+        )
     preco = precos.get(produto, Decimal(0))
     valor = streamlit.number_input(
         "Valor (R$)",
@@ -140,7 +158,9 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
     )
 
     streamlit.header("2. Para quem?")
-    pra_quem = streamlit.text_input("Nome da cliente (se souber)", key="pra_quem")
+    pra_quem = streamlit.text_input(
+        "Nome da cliente (se souber)", placeholder="Ex.: Ana", key="pra_quem"
+    )
 
     streamlit.header("3. Quando?")
     dia = escolher_dia()
@@ -178,12 +198,20 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
             escolher("Como entregou?", list(COMO_ENTREGOU), "como_entregou") or ""
         )
     if como_entregou == OUTRA_ENTREGA:
-        como_foi_a_outra = streamlit.text_input("Como foi?", key="como_foi_a_outra")
+        como_foi_a_outra = streamlit.text_input(
+            "Como foi?", placeholder="Ex.: buscou em casa", key="como_foi_a_outra"
+        )
     if como_entregou in ENTREGAS_COM_RASTREIO:
-        rastreio = streamlit.text_input("Código de rastreio (se tiver)", key="rastreio")
+        rastreio = streamlit.text_input(
+            "Código de rastreio (se tiver)",
+            placeholder="Ex.: AA123456789BR",
+            key="rastreio",
+        )
 
     streamlit.header("6. Quer anotar mais alguma coisa?")
-    observacao = streamlit.text_input("Observação (se quiser)", key="observacao")
+    observacao = streamlit.text_input(
+        "Observação (se quiser)", placeholder="Escreva aqui", key="observacao"
+    )
 
     faltando = [
         nome
@@ -232,7 +260,10 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
         gravar_venda_nova(nova, VENDAS_NOVAS)
         for chave in list(streamlit.session_state):
             del streamlit.session_state[chave]
-        streamlit.session_state[VENDA_SALVA] = f"✅ Venda salva: {resumo}"
+        streamlit.session_state[VENDA_SALVA] = (
+            f"✅ Venda salva: {resumo}\n\n"
+            "Para registrar outra venda, é só escolher o produto abaixo."
+        )
         streamlit.rerun()
 
 
@@ -243,7 +274,10 @@ def mostrar_busca(vendas: list[Venda]) -> None:
         vendas: As vendas antigas e as novas.
     """
     palavra = streamlit.text_input(
-        "Escreva um nome, um produto ou um código", type="search", key="procura"
+        "Escreva um nome, um produto ou um código",
+        type="search",
+        placeholder="Procurar",
+        key="procura",
     )
     achadas = procurar(vendas, palavra or "")
     if palavra:
@@ -261,9 +295,9 @@ def mostrar_totais(vendas: list[Venda]) -> None:
         f"{NOMES_DOS_MESES[mes - 1].capitalize()} {ano}": (ano, mes)
         for ano, mes in meses_com_vendas(vendas)
     }
+    streamlit.info("Toque num mês ou escolha as datas.")
     escolha = escolher("Período", [*meses, "📅 Escolher as datas"], "periodo")
     if escolha is None:
-        streamlit.info("Toque num mês ou escolha as datas.")
         return
     if escolha in meses:
         ano, mes = meses[escolha]
@@ -284,11 +318,13 @@ def mostrar_totais(vendas: list[Venda]) -> None:
         nome = f"de {inicio:%d/%m/%Y} a {fim:%d/%m/%Y}"
 
     total = total_vendido(vendas, inicio, fim)
-    coluna_do_total, coluna_da_quantidade = streamlit.columns(2)
-    coluna_do_total.metric(
-        f"Total vendido em {nome}", escrever_reais_na_tela(total.valor)
+    streamlit.markdown(f"**Total vendido:**  \n{nome}")
+    streamlit.metric(
+        "Total vendido",
+        escrever_reais_na_tela(total.valor),
+        label_visibility="collapsed",
     )
-    coluna_da_quantidade.metric("Número de vendas", total.quantidade)
+    streamlit.metric("Número de vendas", total.quantidade)
     streamlit.caption("Sem o frete, a compra de estoque e a devolução.")
     if total.com_data_duvidosa:
         streamlit.warning(
@@ -304,21 +340,52 @@ def mostrar_totais(vendas: list[Venda]) -> None:
         )
 
 
+def abrir(parte: str) -> None:
+    """Guarda a parte que ela tocou, para a tela mostrar só essa parte.
+
+    Args:
+        parte: Registrar venda, Procurar venda ou Quanto vendi.
+    """
+    streamlit.session_state[PARTE] = parte
+
+
+def escolher_parte() -> str:
+    """Mostra os três botões, um embaixo do outro, com o aberto em destaque.
+
+    Returns:
+        A parte aberta; Registrar venda, quando ela ainda não tocou em nenhum.
+    """
+    aberta = str(streamlit.session_state.get(PARTE, REGISTRAR))
+    for parte in (REGISTRAR, PROCURAR, QUANTO_VENDI):
+        streamlit.button(
+            parte,
+            type="primary" if parte == aberta else "secondary",
+            width="stretch",
+            on_click=abrir,
+            args=(parte,),
+            key=f"abrir_{parte}",
+        )
+    return aberta
+
+
 def main() -> None:
-    """Monta a tela com as três partes, uma embaixo da outra."""
+    """Monta a tela: os três botões e, embaixo, só a parte aberta."""
     streamlit.set_page_config(page_title="Vendas da Maria", page_icon="🛍️")
     streamlit.markdown(ESTILO, unsafe_allow_html=True)
-    streamlit.title("Vendas da Maria")
+    streamlit.title(
+        "Vendas da Maria", anchor="vendas-da-maria", text_alignment="center"
+    )
     antigas = carregar_vendas_antigas()
     vendas = antigas + ler_vendas_novas(VENDAS_NOVAS)
-    streamlit.title("🛍️ Registrar venda")
-    mostrar_registro(precos_sugeridos(antigas))
+    parte = escolher_parte()
     streamlit.divider()
-    streamlit.title("🔎 Procurar venda")
-    mostrar_busca(vendas)
-    streamlit.divider()
-    streamlit.title("💰 Quanto vendi")
-    mostrar_totais(vendas)
+    streamlit.title(parte)
+    if parte == REGISTRAR:
+        mostrar_registro(precos_sugeridos(vendas))
+    elif parte == PROCURAR:
+        mostrar_busca(vendas)
+    else:
+        mostrar_totais(vendas)
 
 
 main()
