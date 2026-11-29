@@ -107,6 +107,7 @@ primeiro, Vendas por data, Vendas na ordem dela e Para conferir.
 | Arquivo | O que tem |
 |---|---|
 | [`docs/mapa.md`](docs/mapa.md) | O problema, as decisões e as tarefas |
+| [`docs/melhorias.md`](docs/melhorias.md) | O que ficou para depois, em ordem de prioridade |
 | [`docs/regras-da-planilha.md`](docs/regras-da-planilha.md) | Como cada coluna da planilha é organizada |
 | [`docs/uso-de-ia.md`](docs/uso-de-ia.md) | Onde a IA foi usada, aceita ou recusada |
 | [`GLOSSARY.md`](GLOSSARY.md) | Os termos do domínio |
