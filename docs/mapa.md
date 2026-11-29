@@ -47,9 +47,13 @@
   reiniciar (código novo, reboot ou 12 horas sem uso). No computador da loja,
   ficam salvas em `dados/vendas_novas.xlsx`. A correção de vendas pela tela
   depende de onde as vendas ficam guardadas.
-- Próxima: decidir onde guardar as vendas (um Excel único com todas as vendas,
-  o Google Sheets, um botão de baixar), numa conversa nova; depois, a correção
-  pela tela e editar e apagar produtos.
+- Feito: tarefa 5 na branch `feat/corrigir-vendas`: todas as vendas ficam num
+  arquivo único, `dados/vendas.xlsx`, fora do Git, criado na primeira abertura
+  com as vendas antigas organizadas e as de `dados/vendas_novas.xlsx`. Na parte
+  Procurar venda, a tabela corrige e apaga vendas (a data corrigida deixa de
+  ser duvidosa), e o botão "Baixar minhas vendas" entrega o arquivo.
+- Próxima: README e roteiro da apresentação. Editar e apagar produtos fica
+  para depois.
 - A Maria confere: "argola dourada" e "brinco argola" (R$ 35,00), "colar" e
   "colar dourado" (R$ 89,00) são o mesmo produto? Anel, bolsa pequena e brinco
   pequeno têm dois valores: são dois tipos?
@@ -81,7 +85,7 @@ pronto. A bagunça nasce de escrever tudo à mão, e os botões tiram essa causa
 | Planilha antiga | Só regras fixas, sem LLM, com a observação lida primeiro | Gemini deduzindo as datas que faltam (resposta mudava a cada execução) |
 | Datas | Deduzir todas com regra fixa, marcar como duvidosas e explicar no relatório (`docs/regras-da-planilha.md`, seção 2) | Deixar vazias para a Maria confirmar; ler as ambíguas numa ordem fixa |
 | Dúvidas para a Maria | Relatório pronto, uma frase simples por dúvida, com onde conferir; ela corrige na tabela quando quiser | Uma pergunta por dúvida (cansa uma pessoa idosa); ela conferir linha por linha |
-| Onde ficam as vendas | As antigas na planilha organizada (`.xlsx`) e as novas em `dados/vendas_novas.xlsx`; a original nunca é alterada | Escrever na original; banco SQLite |
+| Onde ficam as vendas | Um arquivo único, `dados/vendas.xlsx`, com as antigas organizadas, as novas e as correções; a original nunca é alterada | Escrever na original; a original com um arquivo de correções por cima; banco SQLite (no Streamlit Cloud, o arquivo some do mesmo jeito) |
 | Interface | Streamlit, tela de botões, testada numa maquete | Assistente de chat (ela continua digitando à mão); Django; terminal |
 | Registrar venda | Botões grandes; preço pelo produto; data de hoje ou "Ontem"; "Outro" para escrever; resumo antes de salvar | O LLM traduz uma frase (vai para depois da versão mínima) |
 | Consultar | Busca por palavra em todas as colunas, sem LLM; total vendido por mês ou por datas | O LLM tira a palavra da pergunta (vai para depois) |
@@ -182,8 +186,9 @@ Se estiver bom: tag `mvp` no último commit da versão mínima.
 
 ## Depois da versão mínima
 
-1. **Onde gravar para usar fora da loja (prioridade 1):** planilha do Google
-   ou banco na nuvem, e botão "Baixar minha planilha". Cuidado com os dados:
+1. **Onde gravar para usar fora da loja (prioridade 1):** planilha do Google,
+   com o link da tela protegido por login; só mudam `ler_vendas` e
+   `gravar_vendas`, em `src/desafio/vendas.py`. Cuidado com os dados:
    nome e telefone de clientes, forma de pagamento e bandeira do cartão.
 2. Publicar no Streamlit Community Cloud.
 3. Gemini: "conte a venda" preenche os botões; perguntas como "quanto vendi
