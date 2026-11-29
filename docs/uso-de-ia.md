@@ -172,6 +172,9 @@ porque li a venda seguinte como 15/09. Ficaram 17/08, a segunda seguinte, e
 | Guardar as vendas no Google Sheets já nesta versão | Adiada | Não cabia no tempo com segurança; fica como próximo passo, com o link da tela protegido por login |
 | Corrigir na própria tabela da busca, em vez de um botão "Corrigir" que abre o formulário | Aceita | É a versão mais básica; o formulário fica para depois, se a tabela for difícil no celular |
 | Na revisão do código, datas depois de hoje e o dia de hoje pelo relógio do servidor (no Streamlit Cloud, talvez o horário de Londres) | Aceita | Datas erradas eram o maior problema da planilha da Maria; a tela não pode criar o mesmo erro |
+| Lista de produtos própria, em vez do preço tirado das vendas, para editar o nome e o preço sem mudar as vendas já registradas | Aceita | Ela pediu que as vendas passadas nunca mudem: um preço novo vale só para as vendas novas, como numa loja |
+| Na lista de produtos, trocar o nome também nas vendas antigas | Recusada | O que foi vendido fica como foi; um erro pontual se corrige na tabela da busca, com aviso |
+| Sugerir o produto enquanto ela digita (`selectbox` com `accept_new_options`) | Adiada | Trocaria os botões da lista; o aviso de nome repetido resolve agora |
 
 ## Revisão do plano
 

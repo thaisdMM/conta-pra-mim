@@ -17,6 +17,17 @@ from desafio.pagamento import (
     FORMAS_FORA_DO_CARTAO,
 )
 from desafio.planilha import DATA_DUVIDOSA, LINHA_ORIGINAL, ORIGINAL
+from desafio.produtos import (
+    PRODUTOS,
+    Produtos,
+    criar_lista_de_produtos,
+    gravar_produtos,
+    guardar_produto_novo,
+    ler_produtos,
+    nome_que_ja_existe,
+    tirar_produto,
+    trocar_produto,
+)
 from desafio.tipo import COMPRA_DE_ESTOQUE, DEVOLUCAO, VENDA
 from desafio.valor import escrever_reais_na_tela
 from desafio.vendas import (
@@ -37,7 +48,6 @@ from desafio.vendas import (
     ler_vendas,
     meses_com_vendas,
     montar_venda_nova,
-    precos_sugeridos,
     salvar_correcoes,
     total_vendido,
 )
@@ -47,6 +57,13 @@ OUTRO_PRODUTO = "✏️ Outro"
 NAO_SEI_A_BANDEIRA = "Não sei"
 VENDA_SALVA = "venda_salva"
 CORRECOES_SALVAS = "correcoes_salvas"
+PRODUTO_SALVO = "produto_salvo"
+PRODUTO_DA_LISTA = "produto_da_lista"
+NOME_NOVO = "nome_novo"
+PRECO_NOVO = "preco_novo"
+PRODUTO_PARA_APAGAR = "produto_para_apagar"
+NOVO_PRODUTO = "➕ Novo produto"
+MUDAR_PRODUTO = "✏️ Mudar ou apagar um produto"
 NUMEROS_MOSTRADOS = "numeros_mostrados"
 COLUNAS_QUE_NAO_MUDAM = [NUMERO, DATA_DUVIDOSA, LINHA_ORIGINAL]
 O_QUE_MOSTRAR = {
@@ -57,10 +74,11 @@ O_QUE_MOSTRAR = {
 }
 TIPO_DO_EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 PARTE = "parte"
-REGISTRAR, PROCURAR, QUANTO_VENDI = (
+REGISTRAR, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS = (
     "🛍️ Registrar venda",
     "🔎 Procurar venda",
     "💰 Quanto vendi",
+    "📦 Produtos",
 )
 HOJE, ONTEM, OUTRO_DIA = "Hoje", "Ontem", "📅 Outro dia"
 PAGAMENTOS = {
@@ -123,17 +141,17 @@ def carregar_vendas(caminho: Path, modificado: int) -> list[Venda]:
 
 
 @streamlit.cache_data
-def carregar_precos(caminho: Path, modificado: int) -> dict[str, Decimal]:
-    """Calcula o preço de cada produto uma vez só, até o arquivo mudar.
+def carregar_produtos(caminho: Path, modificado: int) -> Produtos:
+    """Lê a lista de produtos uma vez só, até o arquivo mudar.
 
     Args:
-        caminho: O arquivo das vendas.
-        modificado: A hora da última mudança do arquivo; quando muda, calcula de novo.
+        caminho: O arquivo dos produtos.
+        modificado: A hora da última mudança do arquivo; quando muda, lê de novo.
 
     Returns:
-        O preço sugerido de cada produto, em ordem alfabética.
+        O preço de cada produto, em ordem alfabética.
     """
-    return precos_sugeridos(carregar_vendas(caminho, modificado))
+    return ler_produtos(caminho)
 
 
 @streamlit.cache_data
@@ -204,11 +222,14 @@ def escolher_dia() -> date:
     return hoje()
 
 
-def mostrar_registro(precos: dict[str, Decimal]) -> None:
+def mostrar_registro(precos: Produtos) -> None:
     """Mostra as escolhas da venda, o resumo e o botão de salvar.
 
+    Um nome escrito em "Outro" que já está na lista, com outra maiúscula ou
+    outro acento, vira o nome da lista.
+
     Args:
-        precos: O preço sugerido de cada produto, em ordem alfabética.
+        precos: O preço de cada produto da lista, em ordem alfabética.
     """
     if venda_salva := streamlit.session_state.pop(VENDA_SALVA, None):
         streamlit.success(venda_salva)
@@ -220,6 +241,11 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
         produto = streamlit.text_input(
             "Escreva o que vendeu", placeholder="Ex.: brinco", key="outro_produto"
         )
+        if (existente := nome_que_ja_existe(precos, produto)) is not None:
+            streamlit.info(
+                f"Esse produto já existe: **{existente}**. Vou usar esse nome."
+            )
+            produto = existente
     preco = precos.get(produto, Decimal(0))
     valor = streamlit.number_input(
         "Valor (R$)",
@@ -331,6 +357,7 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
         "✅ Salvar venda", type="primary", width="stretch", key="salvar"
     ):
         gravar_venda_nova(nova, VENDAS)
+        guardar_produto_novo(PRODUTOS, nova["Produto"], escolhas.valor)
         for chave in list(streamlit.session_state):
             del streamlit.session_state[chave]
         streamlit.session_state[VENDA_SALVA] = (
@@ -364,6 +391,10 @@ def mostrar_busca(modificado: int) -> None:
     posicoes = carregar_posicoes(VENDAS, modificado, palavra or "", tipo or "")
     if palavra or tipo:
         streamlit.write(f"Achei **{len(posicoes)}** anotação(ões).")
+    streamlit.warning(
+        "Atenção: corrigir aqui muda a venda já registrada. "
+        "A planilha original da Maria não muda."
+    )
     streamlit.caption(
         "Para corrigir, toque na célula e escreva. Para apagar, marque a linha "
         "e toque na lixeira. Depois, toque em Salvar correções, antes de "
@@ -467,23 +498,184 @@ def mostrar_totais(vendas: list[Venda]) -> None:
         )
 
 
+def salvar_lista_de_produtos(produtos: Produtos, mensagem: str) -> None:
+    """Grava a lista de produtos e abre a parte de novo, vazia, com a mensagem.
+
+    Args:
+        produtos: A lista mudada.
+        mensagem: O que mostrar depois de salvar.
+    """
+    gravar_produtos(produtos, PRODUTOS)
+    for chave in (PRODUTO_DA_LISTA, NOME_NOVO, PRECO_NOVO, PRODUTO_PARA_APAGAR):
+        streamlit.session_state.pop(chave, None)
+    streamlit.session_state[PRODUTO_SALVO] = mensagem
+    streamlit.rerun()
+
+
+def aviso_do_nome(outros: Produtos, nome: str) -> str | None:
+    """Confere se o nome pode ser salvo na lista.
+
+    Args:
+        outros: Os produtos da lista, sem o que está sendo mudado.
+        nome: O nome que ela escreveu.
+
+    Returns:
+        O aviso quando o nome está vazio ou já existe; None quando pode salvar.
+    """
+    if not nome.strip():
+        return "Escreva o nome do produto."
+    if (existente := nome_que_ja_existe(outros, nome)) is not None:
+        return f"Esse produto já existe: **{existente}**. Escolha outro nome."
+    return None
+
+
+def campo_do_preco(valor: Decimal, chave: str) -> Decimal:
+    """Mostra o campo do preço, que não aceita valor abaixo de zero.
+
+    Args:
+        valor: O preço que aparece no campo.
+        chave: O nome do campo na tela.
+
+    Returns:
+        O preço escrito.
+    """
+    preco = streamlit.number_input(
+        "Preço (R$)",
+        min_value=0.0,
+        value=float(valor),
+        step=1.0,
+        format="%.2f",
+        key=chave,
+    )
+    return Decimal(str(preco))
+
+
+def mostrar_produto_novo(produtos: Produtos) -> None:
+    """Mostra o nome e o preço de um produto novo e o botão de salvar.
+
+    Args:
+        produtos: O preço de cada produto, em ordem alfabética.
+    """
+    nome = streamlit.text_input(
+        "Nome", placeholder="Ex.: pulseira de prata", key=NOME_NOVO
+    )
+    preco = campo_do_preco(Decimal(0), PRECO_NOVO)
+    if streamlit.button(
+        "💾 Salvar produto novo",
+        type="primary",
+        width="stretch",
+        key="salvar_produto_novo",
+    ):
+        if aviso := aviso_do_nome(produtos, nome):
+            streamlit.warning(aviso)
+        else:
+            salvar_lista_de_produtos(
+                produtos | {nome.strip(): preco},
+                f"✅ Produto novo: **{nome.strip()}**, "
+                f"**{escrever_reais_na_tela(preco)}**.",
+            )
+
+
+def esquecer_produto_para_apagar() -> None:
+    """Esquece o produto da pergunta de apagar, para a janela fechar."""
+    streamlit.session_state.pop(PRODUTO_PARA_APAGAR, None)
+
+
+@streamlit.dialog("Apagar produto", on_dismiss=esquecer_produto_para_apagar)
+def confirmar_apagar(produtos: Produtos, escolhido: str) -> None:
+    """Abre a janela que pergunta se ela tem certeza antes de apagar o produto.
+
+    Args:
+        produtos: O preço de cada produto, em ordem alfabética.
+        escolhido: O produto que ela quer apagar.
+    """
+    streamlit.write(
+        f"Tem certeza que quer apagar **{escolhido}**? "
+        "As vendas já registradas não mudam."
+    )
+    if streamlit.button(
+        "🗑️ Sim, apagar", type="primary", width="stretch", key="sim_apagar"
+    ):
+        salvar_lista_de_produtos(
+            tirar_produto(produtos, escolhido),
+            f"✅ **{escolhido}** foi apagado da lista. "
+            "As vendas já registradas continuam com esse nome.",
+        )
+    if streamlit.button("Não", width="stretch", key="nao_apagar"):
+        esquecer_produto_para_apagar()
+        streamlit.rerun()
+
+
+def mostrar_produto_da_lista(produtos: Produtos) -> None:
+    """Mostra a lista para trocar o nome e o preço de um produto ou apagá-lo.
+
+    Args:
+        produtos: O preço de cada produto, em ordem alfabética.
+    """
+    escolhido = escolher("Produto", list(produtos), PRODUTO_DA_LISTA)
+    if escolhido is None:
+        return
+    nome = streamlit.text_input("Nome", value=escolhido, key=f"nome_{escolhido}")
+    preco = campo_do_preco(produtos[escolhido], f"preco_{escolhido}")
+    if streamlit.button(
+        "💾 Salvar produto", type="primary", width="stretch", key="salvar_produto"
+    ):
+        if nome.strip() == escolhido and preco == produtos[escolhido]:
+            streamlit.info("Nada mudou: o nome e o preço são os mesmos.")
+        elif aviso := aviso_do_nome(tirar_produto(produtos, escolhido), nome):
+            streamlit.warning(aviso)
+        else:
+            salvar_lista_de_produtos(
+                trocar_produto(produtos, escolhido, nome, preco),
+                f"✅ Produto salvo: **{nome.strip()}**, "
+                f"**{escrever_reais_na_tela(preco)}**.",
+            )
+    if streamlit.button("🗑️ Apagar produto", width="stretch", key="apagar_produto"):
+        streamlit.session_state[PRODUTO_PARA_APAGAR] = escolhido
+    if streamlit.session_state.get(PRODUTO_PARA_APAGAR) == escolhido:
+        confirmar_apagar(produtos, escolhido)
+
+
+def mostrar_produtos(produtos: Produtos) -> None:
+    """Mostra a escolha entre um produto novo e mudar ou apagar um da lista.
+
+    Mudar a lista não mexe nas vendas já registradas.
+
+    Args:
+        produtos: O preço de cada produto, em ordem alfabética.
+    """
+    if produto_salvo := streamlit.session_state.pop(PRODUTO_SALVO, None):
+        streamlit.success(produto_salvo)
+    streamlit.info(
+        "Mudar aqui vale só para as vendas novas. "
+        "As vendas já registradas ficam como estão."
+    )
+    o_que_fazer = escolher(
+        "O que você quer fazer?", [NOVO_PRODUTO, MUDAR_PRODUTO], "o_que_fazer"
+    )
+    if o_que_fazer == NOVO_PRODUTO:
+        mostrar_produto_novo(produtos)
+    elif o_que_fazer == MUDAR_PRODUTO:
+        mostrar_produto_da_lista(produtos)
+
+
 def abrir(parte: str) -> None:
     """Guarda a parte que ela tocou, para a tela mostrar só essa parte.
 
     Args:
-        parte: Registrar venda, Procurar venda ou Quanto vendi.
+        parte: Registrar venda, Procurar venda, Quanto vendi ou Produtos.
     """
     streamlit.session_state[PARTE] = parte
 
 
 def escolher_parte() -> str:
-    """Mostra os três botões, um embaixo do outro, com o aberto em destaque.
+    """Mostra os quatro botões, um embaixo do outro, com o aberto em destaque.
 
     Returns:
         A parte aberta; Registrar venda, quando ela ainda não tocou em nenhum.
     """
     aberta = str(streamlit.session_state.get(PARTE, REGISTRAR))
-    for parte in (REGISTRAR, PROCURAR, QUANTO_VENDI):
+    for parte in (REGISTRAR, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS):
         streamlit.button(
             parte,
             type="primary" if parte == aberta else "secondary",
@@ -496,23 +688,27 @@ def escolher_parte() -> str:
 
 
 def main() -> None:
-    """Monta a tela: os três botões e, embaixo, só a parte aberta."""
+    """Monta a tela: os quatro botões e, embaixo, só a parte aberta."""
     streamlit.set_page_config(page_title="Vendas da Maria", page_icon="👵")
     streamlit.markdown(ESTILO, unsafe_allow_html=True)
     streamlit.title(
         "👵 Vendas da Maria", anchor="vendas-da-maria", text_alignment="center"
     )
     criar_arquivo_das_vendas(VENDAS, ORIGINAL, VENDAS_NOVAS)
+    criar_lista_de_produtos(PRODUTOS, VENDAS)
     modificado = VENDAS.stat().st_mtime_ns
+    produtos_modificados = PRODUTOS.stat().st_mtime_ns
     parte = escolher_parte()
     streamlit.divider()
     streamlit.title(parte)
     if parte == REGISTRAR:
-        mostrar_registro(carregar_precos(VENDAS, modificado))
+        mostrar_registro(carregar_produtos(PRODUTOS, produtos_modificados))
     elif parte == PROCURAR:
         mostrar_busca(modificado)
-    else:
+    elif parte == QUANTO_VENDI:
         mostrar_totais(carregar_vendas(VENDAS, modificado))
+    else:
+        mostrar_produtos(carregar_produtos(PRODUTOS, produtos_modificados))
 
 
 main()

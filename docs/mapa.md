@@ -60,9 +60,22 @@
   (registrar, calendário e correção na tabela); data corrigida vazia ou fora
   do formato não é salva; os dados são achados de qualquer pasta. README com
   capturas da tela; senhorinha no título.
-- Próxima: juntar ou renomear produtos pela tela ("colar dourado" vira
-  "colar" em todas as vendas). Depois: as dúvidas da planilha antiga na tela.
-  A lista completa está em `docs/melhorias.md`.
+- Feito: lista de produtos na branch `feat/lista-de-produtos`. Os produtos e
+  os preços ficam em `dados/produtos.xlsx` (fora do Git), criado na primeira
+  abertura com o valor mais comum de cada produto nas vendas
+  (`src/desafio/produtos.py`). A parte nova "📦 Produtos" começa com duas
+  escolhas: "➕ Novo produto" (nome e preço) ou "✏️ Mudar ou apagar um produto"
+  (troca o nome e o preço, ou apaga o produto da lista depois de ela responder
+  "Sim, apagar" numa janela que pergunta "Tem certeza?"). O preço nunca fica
+  abaixo de zero. O "✏️ Outro" continua no Registrar, para quem não sabe da
+  parte Produtos. A mudança vale só para as vendas novas: as vendas já
+  registradas nunca mudam com a lista. Um nome que já existe, com outra
+  maiúscula, acento ou espaços, não é salvo de novo: em Produtos aparece um
+  aviso, e em "Outro" o Registrar usa o nome da lista. Um produto novo escrito
+  em "Outro" entra na lista com o preço da venda. Em Procurar venda, um aviso
+  diz que corrigir muda a venda já registrada.
+- Próxima: as dúvidas da planilha antiga na tela, com protótipo antes. A lista
+  completa está em `docs/melhorias.md`.
 - A Maria confere: "argola dourada" e "brinco argola" (R$ 35,00), "colar" e
   "colar dourado" (R$ 89,00) são o mesmo produto? Anel, bolsa pequena e brinco
   pequeno têm dois valores: são dois tipos?
