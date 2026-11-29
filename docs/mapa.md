@@ -48,14 +48,21 @@
   ficam salvas em `dados/vendas_novas.xlsx`. A correção de vendas pela tela
   depende de onde as vendas ficam guardadas.
 - Feito: tarefa 5 na branch `feat/corrigir-vendas`: todas as vendas ficam num
-  arquivo único, `dados/vendas.xlsx`, fora do Git, criado na primeira abertura
+  arquivo único, `dados/vendas.xlsx` (no Git, com os dados fictícios do
+  desafio, para demonstração), criado na primeira abertura
   com as vendas antigas organizadas e as de `dados/vendas_novas.xlsx`. Na parte
   Procurar venda, a tabela corrige e apaga vendas (a data corrigida deixa de
   ser duvidosa), e o botão "Baixar minhas vendas" entrega o arquivo. Cada
   venda tem um número fixo, usado para achar a venda certa ao salvar; a busca
   mostra só as vendas, as devoluções ou as compras de estoque.
-- Próxima: README e roteiro da apresentação. Editar e apagar produtos fica
-  para depois.
+- Feito: code review da tela contra o enunciado. Corrigido na branch
+  `fix/datas-e-caminhos`: nenhuma data depois de hoje, no horário de Brasília
+  (registrar, calendário e correção na tabela); data corrigida vazia ou fora
+  do formato não é salva; os dados são achados de qualquer pasta. README com
+  capturas da tela; senhorinha no título.
+- Próxima: juntar ou renomear produtos pela tela ("colar dourado" vira
+  "colar" em todas as vendas). Depois: as dúvidas da planilha antiga na tela.
+  A lista completa está em `docs/melhorias.md`.
 - A Maria confere: "argola dourada" e "brinco argola" (R$ 35,00), "colar" e
   "colar dourado" (R$ 89,00) são o mesmo produto? Anel, bolsa pequena e brinco
   pequeno têm dois valores: são dois tipos?

@@ -31,7 +31,9 @@ from desafio.vendas import (
     achar_posicoes,
     contar_sem_data,
     criar_arquivo_das_vendas,
+    datas_para_conferir,
     gravar_venda_nova,
+    hoje,
     ler_vendas,
     meses_com_vendas,
     montar_venda_nova,
@@ -188,12 +190,18 @@ def escolher_dia() -> date:
     """
     quando = streamlit.radio("Quando?", [HOJE, ONTEM, OUTRO_DIA], key="quando")
     if quando == ONTEM:
-        return date.today() - timedelta(days=1)
+        return hoje() - timedelta(days=1)
     if quando == OUTRO_DIA:
-        dia = streamlit.date_input("Escolha o dia", format="DD/MM/YYYY", key="dia")
+        dia = streamlit.date_input(
+            "Escolha o dia",
+            value=hoje(),
+            max_value=hoje(),
+            format="DD/MM/YYYY",
+            key="dia",
+        )
         if isinstance(dia, date):
             return dia
-    return date.today()
+    return hoje()
 
 
 def mostrar_registro(precos: dict[str, Decimal]) -> None:
@@ -375,12 +383,25 @@ def mostrar_busca(modificado: int) -> None:
     )
     if streamlit.button("💾 Salvar correções", width="stretch", key="salvar_correcoes"):
         mudancas = streamlit.session_state[tabela]
-        salvar_correcoes(
-            VENDAS, numeros_antes, mudancas["edited_rows"], mudancas["deleted_rows"]
+        para_conferir = datas_para_conferir(
+            numeros_antes, mudancas["edited_rows"], hoje()
         )
-        del streamlit.session_state[tabela]
-        streamlit.session_state[CORRECOES_SALVAS] = True
-        streamlit.rerun()
+        if para_conferir:
+            streamlit.warning(
+                "Nada foi salvo. Confira a data da venda nº "
+                + ", ".join(para_conferir)
+                + ": escreva no formato 31/08/2026, sem passar de hoje."
+            )
+        else:
+            salvar_correcoes(
+                VENDAS,
+                numeros_antes,
+                mudancas["edited_rows"],
+                mudancas["deleted_rows"],
+            )
+            del streamlit.session_state[tabela]
+            streamlit.session_state[CORRECOES_SALVAS] = True
+            streamlit.rerun()
     streamlit.download_button(
         "⬇️ Baixar minhas vendas",
         data=carregar_arquivo(VENDAS, modificado),
@@ -413,7 +434,7 @@ def mostrar_totais(vendas: list[Venda]) -> None:
     else:
         intervalo = streamlit.date_input(
             "Do dia ... ao dia ...",
-            value=(date.today().replace(day=1), date.today()),
+            value=(hoje().replace(day=1), hoje()),
             format="DD/MM/YYYY",
             key="intervalo",
         )
@@ -476,10 +497,10 @@ def escolher_parte() -> str:
 
 def main() -> None:
     """Monta a tela: os três botões e, embaixo, só a parte aberta."""
-    streamlit.set_page_config(page_title="Vendas da Maria", page_icon="🛍️")
+    streamlit.set_page_config(page_title="Vendas da Maria", page_icon="👵")
     streamlit.markdown(ESTILO, unsafe_allow_html=True)
     streamlit.title(
-        "Vendas da Maria", anchor="vendas-da-maria", text_alignment="center"
+        "👵 Vendas da Maria", anchor="vendas-da-maria", text_alignment="center"
     )
     criar_arquivo_das_vendas(VENDAS, ORIGINAL, VENDAS_NOVAS)
     modificado = VENDAS.stat().st_mtime_ns

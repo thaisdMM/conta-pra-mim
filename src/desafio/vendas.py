@@ -5,9 +5,10 @@ import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from openpyxl import Workbook, load_workbook
 
@@ -20,6 +21,7 @@ from desafio.pagamento import (
 )
 from desafio.planilha import (
     COLUNAS_DAS_VENDAS,
+    DADOS,
     DATA_DUVIDOSA,
     NAO,
     SIM,
@@ -29,8 +31,9 @@ from desafio.planilha import (
 from desafio.tipo import VENDA
 from desafio.valor import formatar_reais, ler_reais
 
-VENDAS = Path("dados/vendas.xlsx")
-VENDAS_NOVAS = Path("dados/vendas_novas.xlsx")
+VENDAS = DADOS / "vendas.xlsx"
+VENDAS_NOVAS = DADOS / "vendas_novas.xlsx"
+BRASIL = ZoneInfo("America/Sao_Paulo")
 NUMERO = "Número"
 COLUNAS_DO_ARQUIVO = (NUMERO, *COLUNAS_DAS_VENDAS)
 LINHA_DA_VENDA_NOVA = "nova"
@@ -351,6 +354,30 @@ def corrigir_vendas(
     return resultado
 
 
+def datas_para_conferir(
+    mostradas: Sequence[str],
+    corrigidas: Mapping[int, Mapping[str, object]],
+    hoje: date,
+) -> list[str]:
+    """Acha as datas corrigidas que não podem ser salvas.
+
+    Args:
+        mostradas: O número da venda de cada linha mostrada na tabela.
+        corrigidas: As colunas mudadas em cada linha da tabela.
+        hoje: O dia de hoje.
+
+    Returns:
+        O número das vendas com a data corrigida vazia, fora do formato
+        DD/MM/AAAA ou depois de hoje.
+    """
+    return [
+        mostradas[linha]
+        for linha, colunas in corrigidas.items()
+        if "Data" in colunas
+        and ((dia := ler_data(texto_da_celula(colunas["Data"]))) is None or dia > hoje)
+    ]
+
+
 def salvar_correcoes(
     caminho: Path,
     mostradas: Sequence[str],
@@ -387,6 +414,27 @@ def precos_sugeridos(vendas: Sequence[Venda]) -> dict[str, Decimal]:
         produto: Counter(valores[produto]).most_common(1)[0][0]
         for produto in sorted(valores, key=sem_acento)
     }
+
+
+def dia_no_brasil(agora: datetime) -> date:
+    """Diz que dia é no horário de Brasília.
+
+    Args:
+        agora: Um momento, com o fuso horário.
+
+    Returns:
+        O dia desse momento no horário de Brasília.
+    """
+    return agora.astimezone(BRASIL).date()
+
+
+def hoje() -> date:
+    """Diz que dia é hoje no horário de Brasília, seja qual for o do servidor.
+
+    Returns:
+        O dia de hoje no Brasil.
+    """
+    return dia_no_brasil(datetime.now(UTC))
 
 
 def ler_data(texto: str) -> date | None:

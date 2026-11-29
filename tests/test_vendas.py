@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 
@@ -7,6 +7,7 @@ import pytest
 
 from desafio.planilha import COLUNAS_DAS_VENDAS, ORIGINAL
 from desafio.vendas import (
+    VENDAS,
     EscolhasDaVenda,
     Total,
     Venda,
@@ -14,6 +15,8 @@ from desafio.vendas import (
     contar_sem_data,
     corrigir_vendas,
     criar_arquivo_das_vendas,
+    datas_para_conferir,
+    dia_no_brasil,
     gravar_arquivo_das_vendas,
     gravar_venda_nova,
     ler_vendas,
@@ -362,3 +365,39 @@ def test_total_de_agosto_bate_com_a_planilha_real() -> None:
     total = total_vendido(vendas_antigas(ORIGINAL), *AGOSTO)
 
     assert (total.valor, total.quantidade) == (Decimal("1273.00"), 30)
+
+
+def test_de_madrugada_em_londres_ainda_e_ontem_no_brasil() -> None:
+    """À 1h da manhã no horário de Londres, no Brasil ainda é o dia anterior."""
+    madrugada_em_londres = datetime(2026, 11, 30, 1, 0, tzinfo=UTC)
+
+    assert dia_no_brasil(madrugada_em_londres) == date(2026, 11, 29)
+
+
+@pytest.mark.parametrize("data", ["", "31/8", "30/11/2026"])
+def test_datas_para_conferir_acha_a_data_errada(data: str) -> None:
+    """A data corrigida vazia, fora do formato ou depois de hoje vai para conferir."""
+    corrigidas = {0: {"Data": data}}
+
+    assert datas_para_conferir(["7"], corrigidas, date(2026, 11, 29)) == ["7"]
+
+
+def test_datas_para_conferir_aceita_a_data_de_hoje() -> None:
+    """A data corrigida para o dia de hoje pode ser salva."""
+    corrigidas = {0: {"Data": "29/11/2026"}}
+
+    assert datas_para_conferir(["7"], corrigidas, date(2026, 11, 29)) == []
+
+
+def test_datas_para_conferir_ignora_a_linha_sem_data_mudada() -> None:
+    """Uma correção que não mexe na data não vai para conferir."""
+    corrigidas = {0: {"Produto": "tiara"}}
+
+    assert datas_para_conferir(["7"], corrigidas, date(2026, 11, 29)) == []
+
+
+def test_arquivo_das_vendas_fica_na_pasta_dados_do_projeto() -> None:
+    """O arquivo das vendas é achado pela pasta do projeto, de onde for aberto."""
+    projeto = Path(__file__).resolve().parents[1]
+
+    assert VENDAS == projeto / "dados" / "vendas.xlsx"

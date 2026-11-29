@@ -1,12 +1,10 @@
 """Lista a data e os campos de cada lançamento da planilha real, para conferir."""
 
-from pathlib import Path
-
 from desafio.datas import organizar_datas
 from desafio.ficha import COLUNA_DA_DATA, CampoOrganizado, Ficha, ler_linhas
 from desafio.organizar import montar_fichas
+from desafio.planilha import ORIGINAL
 
-ORIGINAL = Path("dados/planilha_original_maria.xlsx")
 NOMES_DOS_CAMPOS = {
     "tipo": "Tipo",
     "produto": "Produto",
