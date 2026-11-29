@@ -50,6 +50,10 @@ entregou" numa venda na loja.
 **Não informado**: o campo pode existir para aquela venda, mas não foi escrito,
 como o rastreio de uma venda pelos correios sem código.
 
+**Lista de produtos**: os produtos e o preço de cada um, que o Registrar
+venda sugere. Mudar a lista vale só para as vendas novas; as vendas já
+registradas não mudam.
+
 **Frete**: o valor da entrega, separado do valor da venda.
 
 **Para conferir**: a lista, em frases simples, dos campos deduzidos e a

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from desafio import vendas
+from desafio import produtos, vendas
 
 TELA = Path(__file__).parent.parent / "src" / "desafio" / "tela.py"
 BOTAO_DE_SALVAR = "salvar"
@@ -15,6 +15,7 @@ def tela(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AppTest:
     """Abre a tela com o arquivo único das vendas numa pasta temporária."""
     monkeypatch.setattr(vendas, "VENDAS", tmp_path / "vendas.xlsx")
     monkeypatch.setattr(vendas, "VENDAS_NOVAS", tmp_path / "vendas_novas.xlsx")
+    monkeypatch.setattr(produtos, "PRODUTOS", tmp_path / "produtos.xlsx")
     return AppTest.from_file(str(TELA), default_timeout=30).run()
 
 
@@ -28,6 +29,21 @@ def escolher_anel_no_pix_na_loja(tela: AppTest) -> None:
     tela.radio(key="produto").set_value("anel").run()
     tela.radio(key="como_pagou").set_value("Pix").run()
     tela.radio(key="entrega_ou_loja").set_value("Loja").run()
+
+
+def abrir_produtos_e_escolher(tela: AppTest, produto: str) -> None:
+    """Abre a parte Produtos e escolhe um produto da lista."""
+    tela.button(key="abrir_📦 Produtos").click().run()
+    tela.radio(key="o_que_fazer").set_value("✏️ Mudar ou apagar um produto").run()
+    tela.radio(key="produto_da_lista").set_value(produto).run()
+
+
+def escrever_produto_novo(tela: AppTest, nome: str, preco: float) -> None:
+    """Abre a parte Produtos, escolhe Novo produto e escreve o nome e o preço."""
+    tela.button(key="abrir_📦 Produtos").click().run()
+    tela.radio(key="o_que_fazer").set_value("➕ Novo produto").run()
+    tela.text_input(key="nome_novo").input(nome).run()
+    tela.number_input(key="preco_novo").set_value(preco).run()
 
 
 def test_tela_aberta_nao_mostra_o_que_falta(tela: AppTest) -> None:
@@ -164,3 +180,163 @@ def test_correcao_com_data_depois_de_hoje_nao_e_salva(tela: AppTest) -> None:
 
     assert vendas.ler_vendas(vendas.VENDAS)[0]["Data"] == data_antes
     assert any("Nada foi salvo" in aviso for aviso in avisos(tela))
+
+
+def test_produto_editado_aparece_no_registrar_com_o_preco_novo(tela: AppTest) -> None:
+    """O nome e o preço trocados em Produtos são os do Registrar venda."""
+    abrir_produtos_e_escolher(tela, "anel")
+    tela.text_input(key="nome_anel").input("anel prata").run()
+    tela.number_input(key="preco_anel").set_value(32.0).run()
+    tela.button(key="salvar_produto").click().run()
+
+    tela.button(key="abrir_🛍️ Registrar venda").click().run()
+    tela.radio(key="produto").set_value("anel prata").run()
+
+    assert "anel" not in tela.radio(key="produto").options
+    assert tela.number_input(key="valor_anel prata").value == 32.0
+
+
+def test_produto_editado_nao_muda_as_vendas(tela: AppTest) -> None:
+    """Trocar o nome e o preço de um produto deixa as vendas como estavam."""
+    antes = vendas.ler_vendas(vendas.VENDAS)
+    abrir_produtos_e_escolher(tela, "anel")
+    tela.text_input(key="nome_anel").input("anel prata").run()
+    tela.number_input(key="preco_anel").set_value(32.0).run()
+
+    tela.button(key="salvar_produto").click().run()
+
+    assert vendas.ler_vendas(vendas.VENDAS) == antes
+
+
+def test_nome_de_outro_produto_nao_e_salvo(tela: AppTest) -> None:
+    """Trocar o nome para um que já existe, em maiúscula, não salva e avisa."""
+    lista_antes = produtos.ler_produtos(produtos.PRODUTOS)
+    abrir_produtos_e_escolher(tela, "anel")
+    tela.text_input(key="nome_anel").input("COLAR").run()
+
+    tela.button(key="salvar_produto").click().run()
+
+    assert produtos.ler_produtos(produtos.PRODUTOS) == lista_antes
+    assert any("Esse produto já existe: **colar**" in aviso for aviso in avisos(tela))
+
+
+def test_preco_do_produto_nao_fica_abaixo_de_zero(tela: AppTest) -> None:
+    """O campo do preço em Produtos não aceita valor abaixo de zero."""
+    abrir_produtos_e_escolher(tela, "anel")
+
+    assert tela.number_input(key="preco_anel").min == 0
+
+
+def test_produto_tirado_sai_do_registrar(tela: AppTest) -> None:
+    """O produto tirado da lista não aparece mais no Registrar venda."""
+    abrir_produtos_e_escolher(tela, "anel")
+    tela.button(key="apagar_produto").click().run()
+    tela.button(key="sim_apagar").click().run()
+
+    tela.button(key="abrir_🛍️ Registrar venda").click().run()
+
+    assert "anel" not in tela.radio(key="produto").options
+
+
+def test_outro_com_nome_que_ja_existe_usa_o_da_lista(tela: AppTest) -> None:
+    """O "ANEL" escrito em Outro é salvo como "anel", sem produto novo na lista."""
+    tela.radio(key="produto").set_value("✏️ Outro").run()
+    tela.text_input(key="outro_produto").input("ANEL").run()
+    tela.radio(key="como_pagou").set_value("Pix").run()
+    tela.radio(key="entrega_ou_loja").set_value("Loja").run()
+    lista_antes = produtos.ler_produtos(produtos.PRODUTOS)
+
+    tela.button(key=BOTAO_DE_SALVAR).click().run()
+
+    assert vendas.ler_vendas(vendas.VENDAS)[-1]["Produto"] == "anel"
+    assert produtos.ler_produtos(produtos.PRODUTOS) == lista_antes
+
+
+def test_procurar_avisa_que_a_correcao_muda_a_venda(tela: AppTest) -> None:
+    """A parte de procurar avisa que corrigir muda a venda já registrada."""
+    tela.button(key="abrir_🔎 Procurar venda").click().run()
+
+    assert any("muda a venda já registrada" in aviso for aviso in avisos(tela))
+
+
+def test_produto_novo_aparece_no_registrar_com_o_preco(tela: AppTest) -> None:
+    """O produto novo salvo em Produtos é uma opção do Registrar, com o preço."""
+    escrever_produto_novo(tela, "pulseira de prata", 22.0)
+    tela.button(key="salvar_produto_novo").click().run()
+
+    tela.button(key="abrir_🛍️ Registrar venda").click().run()
+    tela.radio(key="produto").set_value("pulseira de prata").run()
+
+    assert tela.number_input(key="valor_pulseira de prata").value == 22.0
+
+
+def test_produto_novo_com_nome_que_ja_existe_nao_e_salvo(tela: AppTest) -> None:
+    """Um produto novo com o nome de outro, em maiúscula, não salva e avisa."""
+    lista_antes = produtos.ler_produtos(produtos.PRODUTOS)
+    escrever_produto_novo(tela, "ANEL", 30.0)
+
+    tela.button(key="salvar_produto_novo").click().run()
+
+    assert produtos.ler_produtos(produtos.PRODUTOS) == lista_antes
+    assert any("Esse produto já existe: **anel**" in aviso for aviso in avisos(tela))
+
+
+def test_produto_novo_sem_nome_nao_e_salvo(tela: AppTest) -> None:
+    """Um produto novo sem nome não salva e pede o nome."""
+    lista_antes = produtos.ler_produtos(produtos.PRODUTOS)
+    escrever_produto_novo(tela, "  ", 30.0)
+
+    tela.button(key="salvar_produto_novo").click().run()
+
+    assert produtos.ler_produtos(produtos.PRODUTOS) == lista_antes
+    assert any("Escreva o nome do produto" in aviso for aviso in avisos(tela))
+
+
+def test_preco_do_produto_novo_nao_fica_abaixo_de_zero(tela: AppTest) -> None:
+    """O campo do preço do produto novo não aceita valor abaixo de zero."""
+    tela.button(key="abrir_📦 Produtos").click().run()
+    tela.radio(key="o_que_fazer").set_value("➕ Novo produto").run()
+
+    assert tela.number_input(key="preco_novo").min == 0
+
+
+def test_apagar_pergunta_antes_e_nao_apaga_sozinho(tela: AppTest) -> None:
+    """Tocar em apagar só abre a pergunta; o produto continua na lista."""
+    abrir_produtos_e_escolher(tela, "anel")
+
+    tela.button(key="apagar_produto").click().run()
+
+    assert any(
+        "Tem certeza que quer apagar **anel**" in texto.value for texto in tela.markdown
+    )
+    assert "anel" in produtos.ler_produtos(produtos.PRODUTOS)
+
+
+def test_responder_nao_deixa_o_produto_na_lista(tela: AppTest) -> None:
+    """Responder "Não" na pergunta deixa o produto na lista."""
+    abrir_produtos_e_escolher(tela, "anel")
+    tela.button(key="apagar_produto").click().run()
+
+    tela.button(key="nao_apagar").click().run()
+
+    assert "anel" in produtos.ler_produtos(produtos.PRODUTOS)
+
+
+def test_salvar_sem_mudar_nada_avisa_que_nada_mudou(tela: AppTest) -> None:
+    """Salvar o produto com o mesmo nome e o mesmo preço avisa e não diz salvo."""
+    abrir_produtos_e_escolher(tela, "anel")
+
+    tela.button(key="salvar_produto").click().run()
+
+    assert any("Nada mudou" in aviso for aviso in avisos(tela))
+    assert not any("Produto salvo" in aviso for aviso in avisos(tela))
+
+
+def test_trocar_so_a_maiuscula_do_proprio_produto_salva(tela: AppTest) -> None:
+    """Trocar "anel" por "Anel" corrige a grafia do mesmo produto."""
+    abrir_produtos_e_escolher(tela, "anel")
+    tela.text_input(key="nome_anel").input("Anel").run()
+
+    tela.button(key="salvar_produto").click().run()
+
+    assert "Anel" in produtos.ler_produtos(produtos.PRODUTOS)
