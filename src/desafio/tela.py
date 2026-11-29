@@ -497,10 +497,10 @@ def escolher_parte() -> str:
 
 def main() -> None:
     """Monta a tela: os três botões e, embaixo, só a parte aberta."""
-    streamlit.set_page_config(page_title="Vendas da Maria", page_icon="🛍️")
+    streamlit.set_page_config(page_title="Vendas da Maria", page_icon="👵")
     streamlit.markdown(ESTILO, unsafe_allow_html=True)
     streamlit.title(
-        "Vendas da Maria", anchor="vendas-da-maria", text_alignment="center"
+        "👵 Vendas da Maria", anchor="vendas-da-maria", text_alignment="center"
     )
     criar_arquivo_das_vendas(VENDAS, ORIGINAL, VENDAS_NOVAS)
     modificado = VENDAS.stat().st_mtime_ns
