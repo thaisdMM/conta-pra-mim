@@ -39,9 +39,20 @@
   antigas vêm da planilha original organizada; as novas ficam em
   `dados/vendas_novas.xlsx`, fora do Git. A correção na tabela ficou para
   depois (ordem de corte, item 2).
-- Próxima: publicar no Streamlit Community Cloud só para conferir a tela
-  online. Os dados da planilha são fictícios, do desafio; as vendas novas
-  gravadas lá se perdem quando o app reinicia.
+- Feito: tela publicada no Streamlit Community Cloud, só para conferir. No
+  topo, três botões um embaixo do outro abrem cada parte; a lista de produtos
+  junta as vendas antigas e as novas. Os dados da planilha são fictícios, do
+  desafio.
+- Limite conhecido: no Streamlit Cloud, as vendas novas ficam só até o app
+  reiniciar (código novo, reboot ou 12 horas sem uso). No computador da loja,
+  ficam salvas em `dados/vendas_novas.xlsx`. A correção de vendas pela tela
+  depende de onde as vendas ficam guardadas.
+- Próxima: decidir onde guardar as vendas (um Excel único com todas as vendas,
+  o Google Sheets, um botão de baixar), numa conversa nova; depois, a correção
+  pela tela e editar e apagar produtos.
+- A Maria confere: "argola dourada" e "brinco argola" (R$ 35,00), "colar" e
+  "colar dourado" (R$ 89,00) são o mesmo produto? Anel, bolsa pequena e brinco
+  pequeno têm dois valores: são dois tipos?
 - Na nova conversa: ler `CLAUDE.md`, `CLAUDE.local.md`, este mapa,
   `enunciado.md` e `docs/regras-da-planilha.md`; mostrar o cartão e esperar o
   "ok".
