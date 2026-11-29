@@ -164,6 +164,9 @@ porque li a venda seguinte como 15/09. Ficaram 17/08, a segunda seguinte, e
 | Cada situação com título, uma frase de explicação e uma tabela (Linha original, Venda, O que ficou, Onde conferir) | Aceita | Só o número da linha seria ruim de ler; com a venda resumida, ela acha a anotação sem abrir a outra aba |
 | Vendas só na ordem da planilha original | Recusada | Ideia minha: duas abas, uma por data, mais fácil de ler, e outra na ordem dela, para ela ver onde errou |
 | Mesmo aviso em três colunas (entrega vazia) como um item só | Aceita | A mesma dúvida não precisa aparecer três vezes |
+| Vendas novas num arquivo próprio (`dados/vendas_novas.xlsx`), e não na planilha organizada | Aceita | Organizar de novo a planilha antiga apagaria as vendas novas |
+| Deixar a correção na tabela para depois | Aceita | Já estava na ordem de corte do mapa; quero publicar a tela logo para conferir online |
+| Preço sugerido pelo valor mais comum de cada produto na planilha, e não por uma lista escrita no código | Aceita | O preço vem dos dados dela e não precisa ser mantido à mão |
 
 ## Revisão do plano
 

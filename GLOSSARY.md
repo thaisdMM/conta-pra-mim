@@ -10,7 +10,8 @@ de entrega.
 Nunca é alterada.
 
 **Planilha organizada**: a planilha nova, com os lançamentos antigos
-organizados e as vendas novas.
+organizados. As vendas novas, registradas pela tela, ficam em
+`dados/vendas_novas.xlsx`.
 
 **Observação**: o que a Maria escreveu na coluna "obs". São palavras dela, lidas
 antes de qualquer outra regra. Exemplo: "pagou no pix" com o pagamento vazio

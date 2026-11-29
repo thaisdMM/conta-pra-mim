@@ -57,6 +57,19 @@ def formatar_reais(valor: Decimal) -> str:
     return f"{valor:.2f}".replace(".", ",")
 
 
+def escrever_reais_na_tela(valor: Decimal) -> str:
+    """Escreve o valor para a Maria ler, com o ponto do milhar.
+
+    Args:
+        valor: O valor.
+
+    Returns:
+        O valor em texto, como R$ 1.234,56.
+    """
+    com_milhar = f"{valor:,.2f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    return f"R$ {com_milhar}"
+
+
 def separar_frete(texto: str) -> ValorEFrete | None:
     """Separa o valor da venda e o frete escritos juntos, como "35+12 frete".
 

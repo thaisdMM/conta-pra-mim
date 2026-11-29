@@ -33,7 +33,15 @@
   seção 11 das regras) e Para conferir, separada por situação
   (`src/desafio/relatorio.py`). Saíram `src/desafio/regras.py` e os
   pedaços de datas do leitor do Gemini, que voltou a ser o da `main`.
-- Próxima: tarefa 4 (a tela A em Streamlit).
+- Feito: tarefa 4 na branch `feat/tela-streamlit`: `uv run streamlit run
+  src/desafio/tela.py` abre a tela com Registrar venda, Procurar venda e
+  Quanto vendi (`src/desafio/vendas.py` faz as contas, com testes). As vendas
+  antigas vêm da planilha original organizada; as novas ficam em
+  `dados/vendas_novas.xlsx`, fora do Git. A correção na tabela ficou para
+  depois (ordem de corte, item 2).
+- Próxima: publicar no Streamlit Community Cloud só para conferir a tela
+  online. Os dados da planilha são fictícios, do desafio; as vendas novas
+  gravadas lá se perdem quando o app reinicia.
 - Na nova conversa: ler `CLAUDE.md`, `CLAUDE.local.md`, este mapa,
   `enunciado.md` e `docs/regras-da-planilha.md`; mostrar o cartão e esperar o
   "ok".
@@ -62,11 +70,11 @@ pronto. A bagunça nasce de escrever tudo à mão, e os botões tiram essa causa
 | Planilha antiga | Só regras fixas, sem LLM, com a observação lida primeiro | Gemini deduzindo as datas que faltam (resposta mudava a cada execução) |
 | Datas | Deduzir todas com regra fixa, marcar como duvidosas e explicar no relatório (`docs/regras-da-planilha.md`, seção 2) | Deixar vazias para a Maria confirmar; ler as ambíguas numa ordem fixa |
 | Dúvidas para a Maria | Relatório pronto, uma frase simples por dúvida, com onde conferir; ela corrige na tabela quando quiser | Uma pergunta por dúvida (cansa uma pessoa idosa); ela conferir linha por linha |
-| Onde ficam as vendas | Planilha organizada (`.xlsx`); a original nunca é alterada | Escrever na original; banco SQLite |
+| Onde ficam as vendas | As antigas na planilha organizada (`.xlsx`) e as novas em `dados/vendas_novas.xlsx`; a original nunca é alterada | Escrever na original; banco SQLite |
 | Interface | Streamlit, tela de botões, testada numa maquete | Assistente de chat (ela continua digitando à mão); Django; terminal |
 | Registrar venda | Botões grandes; preço pelo produto; data de hoje ou "Ontem"; "Outro" para escrever; resumo antes de salvar | O LLM traduz uma frase (vai para depois da versão mínima) |
 | Consultar | Busca por palavra em todas as colunas, sem LLM; total vendido por mês ou por datas | O LLM tira a palavra da pergunta (vai para depois) |
-| Gravar | Na planilha organizada, no computador da loja; no celular, pelo Wi-Fi da loja | Nuvem na versão mínima (o arquivo pode se perder; dados das clientes pedem cuidado) |
+| Gravar | As vendas novas em `dados/vendas_novas.xlsx`, no computador da loja; no celular, pelo Wi-Fi da loja. Organizar de novo a planilha antiga não apaga as vendas novas | Nuvem na versão mínima (o arquivo pode se perder; dados das clientes pedem cuidado) |
 | Docker, CI, uma PR por tarefa | Depois da versão mínima | Dentro da versão mínima (atrasou o que a Maria usa) |
 | Frete | Valor do produto e frete em campos separados, com aviso | Um valor total com o frete na observação |
 | Datas fora da ordem | Três voltas por gravidade; as linhas achadas deixam de contar como vizinhas; todas avisadas | Avisar só a linha que destoa das duas vizinhas (alarme falso na linha 26; o trecho das linhas 7 a 10 sem aviso) |
@@ -147,8 +155,8 @@ Cada tarefa: cartão, aprovação, código, execução real, revisão, commit.
   testes.
 - **Antes:** instalar o Streamlit no projeto (regra 11); conferir a versão
   (regra 9).
-- **Pronto quando:** uma venda registrada no celular, pelo Wi-Fi, aparece na
-  planilha organizada; "AA123" mostra a venda com o código AA123456789BR; o
+- **Pronto quando:** uma venda registrada no celular, pelo Wi-Fi, aparece em
+  `dados/vendas_novas.xlsx` e na tela; "AA123" mostra a venda com o código AA123456789BR; o
   total de agosto bate com a soma da planilha.
 - **Requisito da vaga:** dados estruturados; Python; testes.
 

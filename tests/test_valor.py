@@ -1,6 +1,8 @@
+from decimal import Decimal
+
 from desafio.ficha import Aviso, DataOrganizada, Ficha, LinhaOriginal
 from desafio.organizar import montar_ficha
-from desafio.valor import conferir_valores, organizar_valor
+from desafio.valor import conferir_valores, escrever_reais_na_tela, organizar_valor
 
 ONDE_CONFERIR = "Não tem onde conferir: foi em dinheiro."
 
@@ -163,3 +165,8 @@ def test_preco_diferente_compara_pela_grafia_corrigida() -> None:
     ]
 
     assert conferir_valores(fichas)[2].valor.aviso.tipo == "a confirmar"
+
+
+def test_escrever_reais_na_tela_poe_o_ponto_do_milhar() -> None:
+    """Na tela, R$ 1273 aparece como R$ 1.273,00."""
+    assert escrever_reais_na_tela(Decimal(1273)) == "R$ 1.273,00"

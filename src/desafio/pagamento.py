@@ -29,6 +29,7 @@ SEM_ONDE_CONFERIR = (
     "Não dá para saber onde conferir: a forma de pagamento não foi escrita."
 )
 NAO_FOI_NO_CARTAO = "não foi no cartão"
+BANDEIRA_NAO_INFORMADA = "bandeira não informada"
 FORA_DO_CARTAO = CampoOrganizado(
     valor=NAO_FOI_NO_CARTAO,
     aviso=Aviso(tipo="escrito", motivo="A venda não foi no cartão."),
@@ -195,7 +196,7 @@ def organizar_bandeira(lido: PagamentoLido, forma: CampoOrganizado) -> CampoOrga
         CARTAO_DE_DEBITO,
     ):
         return CampoOrganizado(
-            valor="bandeira não informada",
+            valor=BANDEIRA_NAO_INFORMADA,
             aviso=Aviso(tipo="escrito", motivo="Ela não escreveu a bandeira."),
         )
     return campo_como_escrito(lido.bandeira)
