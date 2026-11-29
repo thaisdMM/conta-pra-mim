@@ -8,9 +8,11 @@ from desafio.ficha import Aviso, CampoOrganizado, Ficha
 from desafio.pagamento import onde_conferir
 
 VENDA = "Venda"
+COMPRA_DE_ESTOQUE = "Compra de estoque"
+DEVOLUCAO = "Devolução"
 TIPOS_NA_OBSERVACAO = {
-    "compra de estoque": "Compra de estoque",
-    "devolveu": "Devolução",
+    "compra de estoque": COMPRA_DE_ESTOQUE,
+    "devolveu": DEVOLUCAO,
 }
 
 

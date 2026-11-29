@@ -168,6 +168,9 @@ porque li a venda seguinte como 15/09. Ficaram 17/08, a segunda seguinte, e
 | Deixar a correção na tabela para depois | Aceita | Já estava na ordem de corte do mapa; quero publicar a tela logo para conferir online |
 | Preço sugerido pelo valor mais comum de cada produto na planilha, e não por uma lista escrita no código | Aceita | O preço vem dos dados dela e não precisa ser mantido à mão |
 | Mostrar o que falta só quando ela toca em salvar, e deixar fixa a mensagem de venda salva | Aceita | No Streamlit Cloud, vi que o aviso do que falta aparecia logo depois de salvar, e a Maria acharia que a venda não foi salva |
+| Um arquivo único com todas as vendas, em vez da planilha original com um arquivo de correções por cima | Aceita | Menos código; corrigir, apagar e baixar usam o mesmo arquivo |
+| Guardar as vendas no Google Sheets já nesta versão | Adiada | Não cabia no tempo com segurança; fica como próximo passo, com o link da tela protegido por login |
+| Corrigir na própria tabela da busca, em vez de um botão "Corrigir" que abre o formulário | Aceita | É a versão mais básica; o formulário fica para depois, se a tabela for difícil no celular |
 
 ## Revisão do plano
 
