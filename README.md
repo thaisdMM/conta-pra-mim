@@ -29,6 +29,8 @@ ou um código de rastreio no meio de tudo. O pedido completo está em
 | 🛍️ **Registrar venda** | Ela toca em botões e quase não digita: o preço vem do produto e a data vem do dia. Um resumo aparece antes de salvar. |
 | 🔎 **Procurar venda** | Uma palavra (nome, produto, código) acha a venda em todas as colunas. Na tabela, ela corrige ou apaga. |
 | 💰 **Quanto vendi** | O total e o número de vendas de um mês ou entre duas datas. |
+| 📦 **Produtos** | Ela cadastra, muda ou apaga um produto e o preço; as vendas já registradas não mudam. |
+| ❓ **Para conferir** | As dúvidas da planilha antiga, da mais importante para a menos importante, cada uma com o número da venda e um botão para vê-la na tabela. |
 | 📄 **A planilha antiga** | As vendas que já estavam na planilha entram na tela organizadas, e as dúvidas viram um relatório. |
 
 ## 📱 Como ficou
@@ -43,6 +45,16 @@ ou um código de rastreio no meio de tudo. O pedido completo está em
     <td><img src="docs/imagens/registrar.png" width="250" alt="Tela de registrar venda, com a lista de produtos"></td>
     <td><img src="docs/imagens/procurar.png" width="250" alt="Busca pelo código AA123 achando uma venda"></td>
     <td><img src="docs/imagens/quanto_vendi.png" width="250" alt="Total vendido em agosto de 2026: R$ 1.273,00 em 30 vendas"></td>
+  </tr>
+  <tr>
+    <th>📦 Produtos</th>
+    <th>❓ Para conferir</th>
+    <th></th>
+  </tr>
+  <tr>
+    <td><img src="docs/imagens/produtos.png" width="250" alt="Lista de produtos com o anel escolhido para mudar o nome, o preço ou apagar"></td>
+    <td><img src="docs/imagens/para_conferir.png" width="250" alt="Dúvidas da planilha antiga em três grupos, com os cartões das datas fora de agosto e setembro"></td>
+    <td></td>
   </tr>
 </table>
 
@@ -96,8 +108,8 @@ primeiro, Vendas por data, Vendas na ordem dela e Para conferir.
 
 - No Streamlit Cloud, as vendas novas ficam só até o app reiniciar. O arquivo
   do repositório é de demonstração, com os dados fictícios do desafio.
-- O relatório Para conferir fica na planilha organizada; a tela mostra só a
-  coluna "Data duvidosa".
+- As dúvidas da planilha antiga não somem da tela depois de corrigidas, e o
+  arquivo baixado pela tela não tem a aba Para conferir.
 - Uma venda com valor R$ 0,00 é aceita.
 - O Gemini (`src/desafio/leitor_llm.py`) ainda não é usado pela tela: é o
   próximo passo, para ela contar a venda ou perguntar quanto vendeu.

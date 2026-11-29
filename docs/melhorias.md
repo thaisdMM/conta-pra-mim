@@ -22,70 +22,79 @@ tomadas estão em `docs/mapa.md`.
    e tira o que marcou errado. Antes, decidir: uma linha por produto (com a
    mesma data, cliente e pagamento) ou uma linha com todos; como o "Quanto
    vendi" conta o número de vendas; e onde fica o preço de cada produto.
-4. **As dúvidas da planilha antiga na tela.** Hoje a aba Para conferir só
-   existe em `dados/planilha_organizada.xlsx`, e o arquivo baixado pela tela
-   não tem essa aba. Na tela, ela vê "Data duvidosa = sim", mas não o motivo
-   nem onde conferir. Fazer um protótipo antes de decidir o formato.
+
+## Para conferir (as dúvidas da planilha antiga)
+
+4. **Confirmar uma dúvida com um toque.** Um botão "Está certo" no cartão,
+   sem ela precisar mexer na tabela.
+5. **Confirmar várias dúvidas iguais de uma vez**, por exemplo todas de "Ano
+   que eu coloquei: 2026".
+6. **A dúvida confirmada some da tela.** Hoje as dúvidas vêm da planilha
+   antiga, que não muda: uma data corrigida na tabela continua com o cartão.
+7. **"O que eu fiz" com o número da venda** em vez da linha da planilha
+   antiga, como em "a data da anotação logo abaixo (linha 12)".
+8. **Explicar melhor as datas com o dia fora da ordem**, com a data de cima e
+   a de baixo no cartão.
 
 ## Correção na tabela (Procurar venda)
 
-5. **Produto e valor obrigatórios ao corrigir.** A data já é conferida. Falta
+9. **Produto e valor obrigatórios ao corrigir.** A data já é conferida. Falta
    não salvar Produto vazio e Valor vazio ou fora do formato (`40,5`,
    `1.200,00` e `35.00` são aceitos hoje e saem do total; `-10,00` é aceito
    numa venda). A decidir: se Como
    pagou também é obrigatório.
-6. **Desfazer ou confirmar.** Uma venda apagada por engano não volta. Ideias:
+10. **Desfazer ou confirmar.** Uma venda apagada por engano não volta. Ideias:
    "Tem certeza?" antes de salvar, ou guardar a versão anterior do arquivo.
-7. **Listas dentro da tabela** em Como pagou, Bandeira, Entrega ou loja, Como
+11. **Listas dentro da tabela** em Como pagou, Bandeira, Entrega ou loja, Como
    entregou e Tipo. No Streamlit 1.67.0, `SelectboxColumn` só aceita as opções
    da lista: usar as opções prontas mais os valores que já existem na coluna.
-8. **Botão "Confirmar a data"** nas datas duvidosas: a coluna vira "não" sem
+12. **Botão "Confirmar a data"** nas datas duvidosas: a coluna vira "não" sem
    ela reescrever a data.
-9. **Botão "Corrigir"** que abre o formulário do Registrar venda já
+13. **Botão "Corrigir"** que abre o formulário do Registrar venda já
    preenchido, mais fácil no celular do que a tabela.
-10. **Correções não salvas somem ao trocar a busca.** Perguntar antes de
+14. **Correções não salvas somem ao trocar a busca.** Perguntar antes de
    trocar, ou guardar as correções pendentes.
-11. **Duas telas ao mesmo tempo.** Se outro aparelho apaga uma venda enquanto
+15. **Duas telas ao mesmo tempo.** Se outro aparelho apaga uma venda enquanto
    ela corrige, a correção pode ir para a venda errada: guardar os números das
    vendas junto com a tabela, na primeira vez que ela aparece.
-12. **A busca procura também nas colunas internas** (Número, Linha original,
+16. **A busca procura também nas colunas internas** (Número, Linha original,
     Data duvidosa): procurar "sim" ou "2" traz vendas sem relação.
-13. **Texto que começa com "=" vira fórmula** no arquivo baixado: gravar as
+17. **Texto que começa com "=" vira fórmula** no arquivo baixado: gravar as
     células como texto.
 
 ## Onde ficam as vendas
 
-14. **Google Sheets, com o link da tela protegido por login.** No Streamlit
+18. **Google Sheets, com o link da tela protegido por login.** No Streamlit
     Cloud, as vendas novas e a lista de produtos (`dados/produtos.xlsx`) ficam
     só até o app reiniciar. Só mudam
     `ler_vendas` e `gravar_arquivo_das_vendas`, em `src/desafio/vendas.py`.
     Antes: conta de serviço no Google Cloud e chave nos Secrets do Streamlit.
-15. **Arquivo de demonstração separado.** `dados/vendas.xlsx` está no Git: no
+19. **Arquivo de demonstração separado.** `dados/vendas.xlsx` está no Git: no
     computador da loja, cada venda muda um arquivo do repositório, e um
     `git checkout -- .` apaga as vendas. Usar outro nome para o arquivo de
     demonstração e copiar na primeira abertura.
-16. **Organizar a planilha antiga sem refazer tudo.** `uv run python -m
+20. **Organizar a planilha antiga sem refazer tudo.** `uv run python -m
     desafio.planilha` grava `dados/planilha_organizada.xlsx` do zero a cada
     execução.
 
 ## Código
 
-17. **Simplificar:**
+21. **Simplificar:**
     - `__init__.main` imprime "Hello from desafio!" e a descrição do
       `pyproject.toml` ainda é a do modelo de repositório.
     - `NOMES_DOS_MESES` está repetido em `tela.py` e `datas.py`.
     - `venda.Venda` (Pydantic) e `vendas.Venda` (dicionário) têm o mesmo nome.
     - `src/desafio/datas.py` é o maior módulo.
-18. **`leitor_llm.py` e `venda.py`** não são usados pela tela; ficam para o
-    Gemini (item 19). `leitor_llm.py` importa `httpx2`, que é só uma
+22. **`leitor_llm.py` e `venda.py`** não são usados pela tela; ficam para o
+    Gemini (item 23). `leitor_llm.py` importa `httpx2`, que é só uma
     dependência indireta.
 
 ## Depois
 
-19. **Gemini na tela:** "conte a venda" preenche os botões; perguntas como
+23. **Gemini na tela:** "conte a venda" preenche os botões; perguntas como
     "quanto vendi em agosto?" viram um pedido fixo que o código executa.
-20. **Aparência:** tema, cores, uma pergunta por vez.
-21. **Docker**, para rodar sem instalar o uv e o Python.
+24. **Aparência:** tema, cores, uma pergunta por vez.
+25. **Docker**, para rodar sem instalar o uv e o Python.
 
 ## Decididas: ficam como estão
 
