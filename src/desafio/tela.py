@@ -21,24 +21,29 @@ from desafio.vendas import (
     ENTREGA,
     LOJA,
     OUTRA_ENTREGA,
+    VENDAS,
     VENDAS_NOVAS,
     EscolhasDaVenda,
     Venda,
+    abrir_vendas,
+    achar_posicoes,
     contar_sem_data,
+    corrigir_vendas,
     gravar_venda_nova,
-    ler_vendas_novas,
+    gravar_vendas,
     meses_com_vendas,
     montar_venda_nova,
     precos_sugeridos,
-    procurar,
     total_vendido,
-    vendas_antigas,
 )
 
 PIX, DINHEIRO, FIADO = FORMAS_FORA_DO_CARTAO
 OUTRO_PRODUTO = "✏️ Outro"
 NAO_SEI_A_BANDEIRA = "Não sei"
 VENDA_SALVA = "venda_salva"
+CORRECOES_SALVAS = "correcoes_salvas"
+COLUNAS_QUE_NAO_MUDAM = ["Data duvidosa", "Linha original"]
+TIPO_DO_EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 PARTE = "parte"
 REGISTRAR, PROCURAR, QUANTO_VENDI = (
     "🛍️ Registrar venda",
@@ -89,16 +94,6 @@ h1 { font-size: 40px; }
 h1#vendas-da-maria { font-size: 54px; }
 </style>
 """
-
-
-@streamlit.cache_data
-def carregar_vendas_antigas() -> list[Venda]:
-    """Organiza a planilha original uma vez só, enquanto a tela está aberta.
-
-    Returns:
-        As vendas antigas, organizadas pelas regras fixas.
-    """
-    return vendas_antigas(ORIGINAL)
 
 
 def escolher(titulo: str, opcoes: list[str], chave: str) -> str | None:
@@ -257,7 +252,7 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
     if streamlit.button(
         "✅ Salvar venda", type="primary", width="stretch", key="salvar"
     ):
-        gravar_venda_nova(nova, VENDAS_NOVAS)
+        gravar_venda_nova(nova, VENDAS)
         for chave in list(streamlit.session_state):
             del streamlit.session_state[chave]
         streamlit.session_state[VENDA_SALVA] = (
@@ -268,21 +263,53 @@ def mostrar_registro(precos: dict[str, Decimal]) -> None:
 
 
 def mostrar_busca(vendas: list[Venda]) -> None:
-    """Mostra a caixa de busca e a tabela das vendas achadas.
+    """Mostra a busca, a tabela para corrigir e apagar, e o botão de baixar.
 
     Args:
-        vendas: As vendas antigas e as novas.
+        vendas: Todas as vendas, do arquivo único.
     """
+    if streamlit.session_state.pop(CORRECOES_SALVAS, False):
+        streamlit.success("✅ Correções salvas.")
     palavra = streamlit.text_input(
         "Escreva um nome, um produto ou um código",
         type="search",
         placeholder="Procurar",
         key="procura",
     )
-    achadas = procurar(vendas, palavra or "")
+    posicoes = achar_posicoes(vendas, palavra or "")
     if palavra:
-        streamlit.write(f"Achei **{len(achadas)}** anotação(ões).")
-    streamlit.dataframe(achadas, hide_index=True)
+        streamlit.write(f"Achei **{len(posicoes)}** anotação(ões).")
+    streamlit.caption(
+        "Para corrigir, toque na célula e escreva. Para apagar, marque a linha "
+        "e toque na lixeira. Depois, toque em Salvar correções."
+    )
+    tabela = f"tabela_{palavra}"
+    streamlit.data_editor(
+        [vendas[posicao] for posicao in posicoes],
+        hide_index=True,
+        num_rows="delete",
+        disabled=COLUNAS_QUE_NAO_MUDAM,
+        key=tabela,
+    )
+    if streamlit.button("💾 Salvar correções", width="stretch", key="salvar_correcoes"):
+        mudancas = streamlit.session_state[tabela]
+        gravar_vendas(
+            corrigir_vendas(
+                vendas, posicoes, mudancas["edited_rows"], mudancas["deleted_rows"]
+            ),
+            VENDAS,
+        )
+        del streamlit.session_state[tabela]
+        streamlit.session_state[CORRECOES_SALVAS] = True
+        streamlit.rerun()
+    streamlit.download_button(
+        "⬇️ Baixar minhas vendas",
+        data=VENDAS.read_bytes(),
+        file_name="minhas_vendas.xlsx",
+        mime=TIPO_DO_EXCEL,
+        width="stretch",
+        key="baixar",
+    )
 
 
 def mostrar_totais(vendas: list[Venda]) -> None:
@@ -375,8 +402,7 @@ def main() -> None:
     streamlit.title(
         "Vendas da Maria", anchor="vendas-da-maria", text_alignment="center"
     )
-    antigas = carregar_vendas_antigas()
-    vendas = antigas + ler_vendas_novas(VENDAS_NOVAS)
+    vendas = abrir_vendas(VENDAS, ORIGINAL, VENDAS_NOVAS)
     parte = escolher_parte()
     streamlit.divider()
     streamlit.title(parte)

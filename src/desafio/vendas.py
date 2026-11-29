@@ -2,7 +2,7 @@
 
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -21,7 +21,9 @@ from desafio.planilha import COLUNAS_DAS_VENDAS, linha_das_vendas, organizar
 from desafio.tipo import VENDA
 from desafio.valor import formatar_reais, ler_reais
 
+VENDAS = Path("dados/vendas.xlsx")
 VENDAS_NOVAS = Path("dados/vendas_novas.xlsx")
+TITULO_DA_ABA = "Vendas"
 LINHA_DA_VENDA_NOVA = "nova"
 LOJA = "Loja"
 ENTREGA = "Entrega"
@@ -96,14 +98,14 @@ def vendas_antigas(caminho: Path) -> list[Venda]:
     ]
 
 
-def ler_vendas_novas(caminho: Path) -> list[Venda]:
-    """Lê as vendas registradas pela tela.
+def ler_vendas(caminho: Path) -> list[Venda]:
+    """Lê as vendas de um arquivo .xlsx com as colunas de COLUNAS_DAS_VENDAS.
 
     Args:
-        caminho: O arquivo das vendas novas.
+        caminho: O arquivo das vendas.
 
     Returns:
-        As vendas na ordem em que foram registradas; vazio se o arquivo não existe.
+        As vendas na ordem do arquivo; vazio se o arquivo não existe.
     """
     if not caminho.exists():
         return []
@@ -118,23 +120,49 @@ def ler_vendas_novas(caminho: Path) -> list[Venda]:
     return vendas
 
 
+def gravar_vendas(vendas: Sequence[Venda], caminho: Path) -> None:
+    """Grava todas as vendas no arquivo, no lugar do que estava lá.
+
+    Args:
+        vendas: As vendas, com as colunas de COLUNAS_DAS_VENDAS.
+        caminho: O arquivo das vendas.
+    """
+    pasta = Workbook()
+    aba = pasta.worksheets[0]
+    aba.title = TITULO_DA_ABA
+    aba.append(COLUNAS_DAS_VENDAS)
+    for venda in vendas:
+        aba.append([venda[coluna] for coluna in COLUNAS_DAS_VENDAS])
+    pasta.save(caminho)
+
+
 def gravar_venda_nova(venda: Venda, caminho: Path) -> None:
-    """Acrescenta uma venda ao arquivo das vendas novas, criando-o se não existe.
+    """Acrescenta uma venda ao fim do arquivo das vendas, criando-o se não existe.
 
     Args:
         venda: A venda, com as colunas de COLUNAS_DAS_VENDAS.
-        caminho: O arquivo das vendas novas.
+        caminho: O arquivo das vendas.
     """
-    if caminho.exists():
-        pasta = load_workbook(caminho)
-        aba = pasta.worksheets[0]
-    else:
-        pasta = Workbook()
-        aba = pasta.worksheets[0]
-        aba.title = "Vendas novas"
-        aba.append(COLUNAS_DAS_VENDAS)
-    aba.append([venda[coluna] for coluna in COLUNAS_DAS_VENDAS])
-    pasta.save(caminho)
+    gravar_vendas([*ler_vendas(caminho), venda], caminho)
+
+
+def abrir_vendas(caminho: Path, original: Path, vendas_novas: Path) -> list[Venda]:
+    """Lê o arquivo único das vendas, criando-o na primeira vez.
+
+    Na primeira vez, o arquivo recebe as vendas antigas, organizadas a partir
+    da planilha original, e depois as vendas novas que já estavam gravadas.
+
+    Args:
+        caminho: O arquivo único das vendas.
+        original: A planilha original, que nunca é alterada.
+        vendas_novas: O arquivo antigo das vendas registradas pela tela.
+
+    Returns:
+        Todas as vendas, na ordem do arquivo único.
+    """
+    if not caminho.exists():
+        gravar_vendas([*vendas_antigas(original), *ler_vendas(vendas_novas)], caminho)
+    return ler_vendas(caminho)
 
 
 def bandeira_e_vezes(escolhas: EscolhasDaVenda) -> tuple[str, str]:
@@ -220,6 +248,24 @@ def sem_acento(texto: str) -> str:
     ).lower()
 
 
+def achar_posicoes(vendas: Sequence[Venda], palavra: str) -> list[int]:
+    """Acha onde estão as vendas que têm a palavra, sem ligar para acento.
+
+    Args:
+        vendas: As vendas.
+        palavra: O que ela escreveu na busca.
+
+    Returns:
+        A posição de cada venda achada na lista; todas, quando a palavra está vazia.
+    """
+    procurada = sem_acento(palavra.strip())
+    return [
+        posicao
+        for posicao, venda in enumerate(vendas)
+        if any(procurada in sem_acento(valor) for valor in venda.values())
+    ]
+
+
 def procurar(vendas: Sequence[Venda], palavra: str) -> list[Venda]:
     """Acha as vendas que têm a palavra em qualquer coluna, sem ligar para acento.
 
@@ -230,12 +276,45 @@ def procurar(vendas: Sequence[Venda], palavra: str) -> list[Venda]:
     Returns:
         As vendas que têm a palavra; todas, quando a palavra está vazia.
     """
-    procurada = sem_acento(palavra.strip())
-    return [
-        venda
-        for venda in vendas
-        if any(procurada in sem_acento(valor) for valor in venda.values())
-    ]
+    return [vendas[posicao] for posicao in achar_posicoes(vendas, palavra)]
+
+
+def corrigir_vendas(
+    vendas: Sequence[Venda],
+    mostradas: Sequence[int],
+    corrigidas: Mapping[int, Mapping[str, object]],
+    apagadas: Sequence[int],
+) -> list[Venda]:
+    """Aplica as correções e as vendas apagadas na tabela da tela.
+
+    A data corrigida deixa de ser duvidosa.
+
+    Args:
+        vendas: Todas as vendas.
+        mostradas: A posição, em vendas, de cada linha mostrada na tabela.
+        corrigidas: As colunas mudadas em cada linha da tabela.
+        apagadas: As linhas apagadas da tabela.
+
+    Returns:
+        Todas as vendas, com as correções e sem as apagadas.
+    """
+    corrigidas_por_posicao = {
+        mostradas[linha]: colunas for linha, colunas in corrigidas.items()
+    }
+    apagadas_por_posicao = {mostradas[linha] for linha in apagadas}
+    resultado = []
+    for posicao, venda in enumerate(vendas):
+        if posicao in apagadas_por_posicao:
+            continue
+        colunas = corrigidas_por_posicao.get(posicao, {})
+        corrigida = venda | {
+            coluna: "" if valor is None else str(valor)
+            for coluna, valor in colunas.items()
+        }
+        if "Data" in colunas:
+            corrigida["Data duvidosa"] = "não"
+        resultado.append(corrigida)
+    return resultado
 
 
 def precos_sugeridos(vendas: Sequence[Venda]) -> dict[str, Decimal]:

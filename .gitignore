@@ -8,4 +8,5 @@ saida/
 CLAUDE.local.md
 *.pdf
 .DS_Store
+dados/vendas.xlsx
 dados/vendas_novas.xlsx

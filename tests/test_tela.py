@@ -11,7 +11,8 @@ BOTAO_DE_SALVAR = "salvar"
 
 @pytest.fixture
 def tela(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AppTest:
-    """Abre a tela com as vendas novas gravadas num arquivo temporário."""
+    """Abre a tela com o arquivo único das vendas numa pasta temporária."""
+    monkeypatch.setattr(vendas, "VENDAS", tmp_path / "vendas.xlsx")
     monkeypatch.setattr(vendas, "VENDAS_NOVAS", tmp_path / "vendas_novas.xlsx")
     return AppTest.from_file(str(TELA), default_timeout=30).run()
 
@@ -104,3 +105,28 @@ def test_produto_salvo_pela_tela_aparece_na_lista(tela: AppTest) -> None:
     tela.button(key=BOTAO_DE_SALVAR).click().run()
 
     assert "brinco de pena" in tela.radio(key="produto").options
+
+
+def test_procurar_mostra_a_tabela_com_todas_as_vendas(tela: AppTest) -> None:
+    """Sem palavra na busca, a tabela para corrigir mostra todas as vendas."""
+    tela.button(key="abrir_🔎 Procurar venda").click().run()
+
+    assert len(tela.data_editor(key="tabela_").value) == len(
+        vendas.ler_vendas(vendas.VENDAS)
+    )
+
+
+def test_procurar_mostra_o_botao_de_baixar(tela: AppTest) -> None:
+    """A parte de procurar tem o botão para baixar as vendas."""
+    tela.button(key="abrir_🔎 Procurar venda").click().run()
+
+    assert tela.download_button(key="baixar").label == "⬇️ Baixar minhas vendas"
+
+
+def test_venda_salva_vai_para_o_arquivo_unico(tela: AppTest) -> None:
+    """A venda registrada fica no fim do arquivo único das vendas."""
+    escolher_anel_no_pix_na_loja(tela)
+
+    tela.button(key=BOTAO_DE_SALVAR).click().run()
+
+    assert vendas.ler_vendas(vendas.VENDAS)[-1]["Produto"] == "anel"
