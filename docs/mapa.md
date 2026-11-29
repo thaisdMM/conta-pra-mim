@@ -51,7 +51,9 @@
   arquivo único, `dados/vendas.xlsx`, fora do Git, criado na primeira abertura
   com as vendas antigas organizadas e as de `dados/vendas_novas.xlsx`. Na parte
   Procurar venda, a tabela corrige e apaga vendas (a data corrigida deixa de
-  ser duvidosa), e o botão "Baixar minhas vendas" entrega o arquivo.
+  ser duvidosa), e o botão "Baixar minhas vendas" entrega o arquivo. Cada
+  venda tem um número fixo, usado para achar a venda certa ao salvar; a busca
+  mostra só as vendas, as devoluções ou as compras de estoque.
 - Próxima: README e roteiro da apresentação. Editar e apagar produtos fica
   para depois.
 - A Maria confere: "argola dourada" e "brinco argola" (R$ 35,00), "colar" e
