@@ -94,6 +94,9 @@
   vazia (antes as opções ficavam marcadas, mas esquecidas); a devolução exige
   valor, e a devolução sem valor é avisada em "Quanto vendi"; trocar de produto
   zera a quantidade; o resumo diz "devolução de".
+- Feito: na branch `fix/calendario-trava-datas-futuras`, o calendário de
+  "Outro dia" voltou a travar os dias futuros e começa vazio: uma data digitada
+  que não vale não é mais salva como hoje.
 - Próxima: nenhuma tarefa aprovada. A lista completa está em
   `docs/melhorias.md`.
 - A Maria confere: "argola dourada" e "brinco argola" (R$ 35,00), "colar" e
@@ -115,7 +118,9 @@
 - O frete é só mostrado: não se registra quem pagou, e ele não é somado nem
   descontado.
 - A linha 19 tem frete e continua "a confirmar" na entrega.
-- Data incompleta ou ano com dois números no calendário volta para hoje.
+- No calendário, se ela escolhe um dia que vale e depois digita um que não
+  vale, o programa continua com o primeiro: o campo fica vermelho, e o
+  "Confira:" mostra o dia que será salvo.
 - A explicação das datas para conferir é um texto fixo: não muda se essas
   vendas forem corrigidas ou apagadas.
 - A devolução com data duvidosa não entra no aviso de datas duvidosas.

@@ -24,7 +24,9 @@ Problemas já vistos, ainda sem correção.
 - **A devolução com data duvidosa não entra no aviso** de datas duvidosas de
   "Quanto vendi".
 - **O saldo negativo aparece como "R$ -25,00".**
-- **Data incompleta ou ano com dois números** no calendário volta para hoje.
+- **Dia digitado errado depois de um dia certo** no calendário: o programa
+  continua com o dia certo anterior. O campo fica vermelho, em inglês, e o
+  "Confira:" mostra o dia que será salvo.
 
 ## Próximas
 
