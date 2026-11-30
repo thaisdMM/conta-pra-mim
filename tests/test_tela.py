@@ -160,37 +160,80 @@ def test_procurar_mostra_so_as_devolucoes(tela: AppTest) -> None:
     assert set(tela.data_editor(key="tabela_Devolução_").value["Tipo"]) == {"Devolução"}
 
 
-def escolher_amanha(tela: AppTest) -> None:
-    """Escolhe uma venda completa com o dia de amanhã em "Outro dia"."""
+TELAS_DE_REGISTRAR = [
+    ("abrir_🛍️ Registrar venda", ""),
+    ("abrir_↩️ Registrar devolução", "devolucao_"),
+    ("abrir_🧾 Registrar compra de estoque", "compra_"),
+]
+
+
+@pytest.mark.parametrize(
+    ("botao", "prefixo"), TELAS_DE_REGISTRAR, ids=["venda", "devolucao", "compra"]
+)
+def test_outro_dia_vai_ate_hoje_no_brasil(
+    tela: AppTest, botao: str, prefixo: str
+) -> None:
+    """O calendário de "Outro dia" não deixa escolher um dia depois de hoje."""
+    tela.button(key=botao).click().run()
+
+    tela.radio(key=f"{prefixo}quando").set_value("📅 Outro dia").run()
+
+    assert tela.date_input(key=f"{prefixo}dia").proto.max == vendas.hoje().isoformat()
+
+
+@pytest.mark.parametrize(
+    ("botao", "prefixo"), TELAS_DE_REGISTRAR, ids=["venda", "devolucao", "compra"]
+)
+def test_outro_dia_comeca_sem_data(tela: AppTest, botao: str, prefixo: str) -> None:
+    """O calendário começa vazio, para nenhum dia valer sem ela escolher."""
+    tela.button(key=botao).click().run()
+
+    tela.radio(key=f"{prefixo}quando").set_value("📅 Outro dia").run()
+
+    assert tela.date_input(key=f"{prefixo}dia").value is None
+
+
+def escolher_outro_dia_sem_data(tela: AppTest) -> None:
+    """Escolhe uma venda completa com "Outro dia" e o calendário vazio."""
     escolher_anel_no_pix_na_loja(tela)
     tela.radio(key="quando").set_value("📅 Outro dia").run()
-    tela.date_input(key="dia").set_value(vendas.hoje() + timedelta(days=1)).run()
 
 
-def test_dia_depois_de_hoje_mostra_o_aviso_na_hora(tela: AppTest) -> None:
-    """Ao escolher um dia depois de hoje, o aviso aparece antes de salvar."""
-    escolher_amanha(tela)
-
-    assert any("é depois de hoje" in aviso for aviso in avisos(tela))
-
-
-def test_venda_com_dia_depois_de_hoje_nao_e_salva(tela: AppTest) -> None:
-    """Uma venda com dia depois de hoje não vai para o arquivo."""
+def test_venda_sem_o_dia_nao_e_salva(tela: AppTest) -> None:
+    """Sem o dia no calendário, a venda não vai para o arquivo como se fosse hoje."""
     quantas_antes = len(vendas.ler_vendas(vendas.VENDAS))
-    escolher_amanha(tela)
+    escolher_outro_dia_sem_data(tela)
 
     tela.button(key=BOTAO_DE_SALVAR).click().run()
 
     assert len(vendas.ler_vendas(vendas.VENDAS)) == quantas_antes
 
 
-def test_salvar_com_dia_depois_de_hoje_diz_que_nada_foi_salvo(tela: AppTest) -> None:
-    """Ao tocar em salvar com dia depois de hoje, a tela diz que nada foi salvo."""
-    escolher_amanha(tela)
+def test_salvar_sem_o_dia_diz_que_falta_o_dia(tela: AppTest) -> None:
+    """Ao tocar em salvar com o calendário vazio, a tela diz que falta o dia."""
+    escolher_outro_dia_sem_data(tela)
 
     tela.button(key=BOTAO_DE_SALVAR).click().run()
 
-    assert any("Nada foi salvo" in aviso for aviso in avisos(tela))
+    assert any("Falta escolher: o dia." in aviso for aviso in avisos(tela))
+
+
+def test_calendario_vazio_pede_um_dia_ate_hoje(tela: AppTest) -> None:
+    """Com o calendário vazio, a tela explica em português que dia escolher."""
+    escolher_outro_dia_sem_data(tela)
+
+    assert any("Escolha um dia até hoje" in aviso for aviso in avisos(tela))
+
+
+def test_venda_com_o_dia_escolhido_e_salva_nesse_dia(tela: AppTest) -> None:
+    """O dia escolhido no calendário é o dia gravado."""
+    anteontem = vendas.hoje() - timedelta(days=2)
+    escolher_outro_dia_sem_data(tela)
+    tela.date_input(key="dia").set_value(anteontem).run()
+
+    tela.button(key=BOTAO_DE_SALVAR).click().run()
+
+    assert vendas.ler_vendas(vendas.VENDAS)[-1]["Data"] == f"{anteontem:%d/%m/%Y}"
 
 
 def test_para_conferir_pergunta_se_o_ano_e_os_meses_sao_esses(tela: AppTest) -> None:

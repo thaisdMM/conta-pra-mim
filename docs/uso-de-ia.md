@@ -183,6 +183,7 @@ porque li a venda seguinte como 15/09. Ficaram 17/08, a segunda seguinte, e
 | Começar quantidade, total pago e frete em zero, depois de a prova no navegador mostrar os botões − e + desligados nos campos vazios | Aguardando revisão | Zero quer dizer "não informado", e ela pode só tocar no + |
 | Corrigir depois do code review: tela que mantinha as opções marcadas depois de salvar, devolução sem valor, quantidade que passava de um produto para outro e testes com mais de um comportamento | Aceita | A primeira podia gravar o dia errado na segunda venda seguida |
 | Atualizar o README só nas funções e capturas, deixando o diagrama "Como funciona" como estava | Recusada | O diagrama era anterior às mudanças: faltavam a lista de produtos, a leitura da planilha original pelo "Para conferir" e a devolução e a compra |
+| Liberar os dias futuros no calendário, com aviso e sem salvar, para o programa receber a data digitada | Recusada | O calendário tem de travar o futuro, senão ela erra. O erro era a data digitada virar hoje: a trava voltou, e o calendário começa vazio |
 
 ## Revisão do plano
 

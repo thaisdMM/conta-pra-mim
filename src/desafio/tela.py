@@ -89,7 +89,6 @@ REGISTRAR, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS, PARA_CONFERIR = (
 )
 HOJE, ONTEM, OUTRO_DIA = "Hoje", "Ontem", "📅 Outro dia"
 PRIMEIRO_DIA_DO_CALENDARIO = date(2000, 1, 1)
-ULTIMO_DIA_DO_CALENDARIO = date(2100, 12, 31)
 PAGAMENTOS = {
     PIX: "📱 Pix",
     DINHEIRO: "💵 Dinheiro",
@@ -278,32 +277,38 @@ REGISTROS = {
 }
 
 
-def escolher_dia(prefixo: str) -> date:
-    """Mostra hoje, ontem e o calendário, que aceita dias depois de hoje.
+def escolher_dia(prefixo: str) -> date | None:
+    """Mostra hoje, ontem e o calendário, que vai só até hoje.
+
+    O calendário começa vazio: um dia digitado que não vale, como um dia depois
+    de hoje, não chega ao programa e não vira outro dia.
 
     Args:
         prefixo: O começo do nome dos campos.
 
     Returns:
-        O dia escolhido; hoje, se ela não mudar.
+        O dia escolhido, hoje se ela não mudar; None com o calendário sem um dia
+        que valha.
     """
     quando = streamlit.radio(
         "Quando?", [HOJE, ONTEM, OUTRO_DIA], key=f"{prefixo}quando"
     )
     if quando == ONTEM:
         return hoje() - timedelta(days=1)
-    if quando == OUTRO_DIA:
-        dia = streamlit.date_input(
-            "Escolha o dia",
-            value=hoje(),
-            min_value=PRIMEIRO_DIA_DO_CALENDARIO,
-            max_value=ULTIMO_DIA_DO_CALENDARIO,
-            format="DD/MM/YYYY",
-            key=f"{prefixo}dia",
-        )
-        if isinstance(dia, date):
-            return dia
-    return hoje()
+    if quando != OUTRO_DIA:
+        return hoje()
+    dia = streamlit.date_input(
+        "Escolha o dia",
+        value=None,
+        min_value=PRIMEIRO_DIA_DO_CALENDARIO,
+        max_value=hoje(),
+        format="DD/MM/YYYY",
+        key=f"{prefixo}dia",
+    )
+    if isinstance(dia, date):
+        return dia
+    streamlit.info("Escolha um dia até hoje.")
+    return None
 
 
 def tocou_em_salvar(textos: TextosDoRegistro) -> bool:
@@ -487,8 +492,6 @@ def mostrar_registro(precos: Produtos, parte: str) -> None:
 
     streamlit.header("3. Quando?")
     dia = escolher_dia(prefixo)
-    if dia > hoje():
-        streamlit.warning(f"**{dia:%d/%m/%Y}** é depois de hoje. Confira o dia.")
 
     streamlit.header(f"4. {textos.pagamento}")
     como_pagou = streamlit.radio(
@@ -529,6 +532,7 @@ def mostrar_registro(precos: Produtos, parte: str) -> None:
         nome
         for nome, campo in (
             ("o produto", produto),
+            ("o dia", dia),
             ("o total pago" if compra else "o valor", valor or venda),
             ("como pagou", como_pagou),
             ("em quantas vezes", vezes or como_pagou != CARTAO_DE_CREDITO),
@@ -537,13 +541,9 @@ def mostrar_registro(precos: Produtos, parte: str) -> None:
         )
         if not campo
     ]
-    if faltando:
+    if faltando or dia is None:
         if tocou_em_salvar(textos):
             streamlit.warning("Falta escolher: " + ", ".join(faltando) + ".")
-        return
-    if dia > hoje():
-        if tocou_em_salvar(textos):
-            streamlit.warning("Nada foi salvo. Confira o dia.")
         return
 
     escolhas = EscolhasDaVenda(
