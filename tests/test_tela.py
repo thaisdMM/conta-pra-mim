@@ -193,6 +193,13 @@ def test_salvar_com_dia_depois_de_hoje_diz_que_nada_foi_salvo(tela: AppTest) -> 
     assert any("Nada foi salvo" in aviso for aviso in avisos(tela))
 
 
+def test_para_conferir_pergunta_se_o_ano_e_os_meses_sao_esses(tela: AppTest) -> None:
+    """A parte Para conferir pergunta antes de falar das datas confusas."""
+    tela.button(key="abrir_❓ Para conferir").click().run()
+
+    assert any("é isso mesmo?" in aviso for aviso in avisos(tela))
+
+
 def test_correcao_com_data_depois_de_hoje_nao_e_salva(tela: AppTest) -> None:
     """Uma data corrigida para depois de hoje não vai para o arquivo e gera aviso."""
     tela.button(key="abrir_🔎 Procurar venda").click().run()

@@ -9,6 +9,27 @@ from desafio.pagamento import onde_conferir
 from desafio.tipo import VENDA
 from desafio.valor import formatar_reais, ler_reais
 
+PERGUNTA_DAS_DATAS = "Antes, confira: é isso mesmo?"
+O_QUE_CONFIRMAR = (
+    "O ano das suas anotações é **2026**?",
+    "Suas anotações são só de **agosto e setembro**?",
+)
+SE_FOR_SIM = "Se for sim, algumas datas ficaram confusas:"
+DATAS_CONFUSAS = (
+    "**Março:** 2 datas no meio das de agosto.",
+    "**Dias de setembro** no meio do mês de agosto.",
+    "**Dia fora da ordem:** por exemplo, depois de 31/08 vem 12/09 e depois 02/09.",
+    "**Sem ano:** coloquei 2026.",
+    (
+        '**Vazias ou em palavras** (como "ontem" ou "segunda"): coloquei a data '
+        "pelas linhas de cima e de baixo."
+    ),
+)
+LEIA_PARA_CONFERIR = (
+    "Leia a aba Para conferir para ver as dúvidas encontradas. Para corrigir, use "
+    "Procurar venda, na tela."
+)
+
 
 @dataclass(frozen=True)
 class Situacao:
@@ -42,8 +63,7 @@ class ItemParaConferir:
 
 MES_FORA_DO_PERIODO = Situacao(
     "📅 Datas fora de agosto e setembro",
-    "Suas vendas são de agosto e setembro. Estas datas são de outro mês; deixei "
-    "como você escreveu.",
+    "Estas datas não são de agosto nem de setembro; deixei como você escreveu.",
 )
 DATAS_PELAS_ANOTACOES_EM_VOLTA = Situacao(
     "📅 Datas que eu deduzi",
@@ -245,6 +265,23 @@ def linhas_vazias(fichas: Sequence[Ficha]) -> list[int]:
     ]
 
 
+def montar_pergunta_das_datas() -> list[str]:
+    """Monta a pergunta sobre o ano e os meses para a aba "Leia primeiro".
+
+    Returns:
+        A pergunta, as datas confusas e onde ver e corrigir, sem as marcas de
+        negrito da tela.
+    """
+    frases = [
+        PERGUNTA_DAS_DATAS,
+        *(f"{numero}. {frase}" for numero, frase in enumerate(O_QUE_CONFIRMAR, 1)),
+        SE_FOR_SIM,
+        *(f"- {frase}" for frase in DATAS_CONFUSAS),
+        LEIA_PARA_CONFERIR,
+    ]
+    return [frase.replace("**", "") for frase in frases]
+
+
 def montar_leia_primeiro(fichas: Sequence[Ficha]) -> list[str]:
     """Monta o texto da aba "Leia primeiro".
 
@@ -252,8 +289,8 @@ def montar_leia_primeiro(fichas: Sequence[Ficha]) -> list[str]:
         fichas: As fichas, na ordem da planilha.
 
     Returns:
-        As frases, uma por linha da aba: o total só das vendas, o que ficou
-        fora delas e como ler as outras abas.
+        As frases, uma por linha da aba: a pergunta sobre as datas, o total só
+        das vendas, o que ficou fora delas e como ler as outras abas.
     """
     vendas = [ficha for ficha in fichas if ficha.tipo.valor == VENDA]
     valores = [
@@ -269,6 +306,7 @@ def montar_leia_primeiro(fichas: Sequence[Ficha]) -> list[str]:
     return [
         "Planilha organizada",
         "A planilha original não foi alterada.",
+        *montar_pergunta_das_datas(),
         f"Vendas: {len(vendas)}, somando R$ {total}, sem o frete.",
         "Fora das vendas e fora da soma:",
         *(fora_das_vendas or ["- nenhuma anotação."]),
@@ -279,10 +317,6 @@ def montar_leia_primeiro(fichas: Sequence[Ficha]) -> list[str]:
         (
             'A coluna "Data duvidosa" diz "sim" quando a data foi deduzida ou '
             "está fora da ordem."
-        ),
-        (
-            "Na aba Para conferir, as dúvidas estão separadas por situação, da "
-            "mais importante para a menos importante, com onde conferir."
         ),
         'A coluna "Linha original" é o número da linha na planilha original.',
         f"Linhas vazias, deixadas de fora: {vazias or 'nenhuma'}.",
