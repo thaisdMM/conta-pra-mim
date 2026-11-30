@@ -3,6 +3,29 @@
 O que ficou de fora da versão entregue, em ordem de prioridade. As decisões já
 tomadas estão em `docs/mapa.md`.
 
+## Correções a fazer
+
+Problemas já vistos, ainda sem correção.
+
+- **Fiado manda conferir "com a pessoa que está devendo".** Conferir só onde há
+  registro (Pix, cartão, maquininha): o fiado passa a não ter onde conferir,
+  como o dinheiro. Muda `src/desafio/pagamento.py`,
+  `docs/regras-da-planilha.md` (seção 3) e `GLOSSARY.md`.
+- **A anotação repetida aparece em dois cartões** (linhas 16 e 17). Mostrar um
+  cartão só, com um botão para cada venda.
+- **Preço em dobro pode ser duas unidades.** Quando o valor é um múltiplo exato
+  do preço de sempre (anel R$ 50,00 = 2 x R$ 25,00), acrescentar "podem ser 2
+  unidades".
+- **Botão de apagar venda.** Hoje é a lixeira da tabela, com texto em inglês.
+  Marcar numa coluna "Apagar", tocar em "Apagar marcadas" e confirmar numa
+  janela.
+- **A explicação das datas para conferir é um texto fixo:** não muda se essas
+  vendas forem corrigidas ou apagadas.
+- **A devolução com data duvidosa não entra no aviso** de datas duvidosas de
+  "Quanto vendi".
+- **O saldo negativo aparece como "R$ -25,00".**
+- **Data incompleta ou ano com dois números** no calendário volta para hoje.
+
 ## Próximas
 
 1. **Corrigir só esta venda ou todas as iguais.** Ao corrigir o valor ou o
@@ -64,11 +87,18 @@ tomadas estão em `docs/mapa.md`.
 
 ## Onde ficam as vendas
 
-18. **Google Sheets, com o link da tela protegido por login.** No Streamlit
+18. **Guardar na nuvem, com o link da tela protegido por login.** No Streamlit
     Cloud, as vendas novas e a lista de produtos (`dados/produtos.xlsx`) ficam
-    só até o app reiniciar. Só mudam
-    `ler_vendas` e `gravar_arquivo_das_vendas`, em `src/desafio/vendas.py`.
-    Antes: conta de serviço no Google Cloud e chave nos Secrets do Streamlit.
+    só até o app reiniciar. Duas opções, a analisar:
+    - **Google Sheets:** ela também consegue abrir os dados como planilha.
+      Mudam `ler_vendas` e `gravar_arquivo_das_vendas`, em
+      `src/desafio/vendas.py`, e a leitura e gravação dos produtos. Antes:
+      conta de serviço no Google Cloud e chave nos Secrets do Streamlit.
+    - **Banco de dados na nuvem,** por exemplo o Neon (PostgreSQL), no plano
+      gratuito: os dados não se perdem quando o app reinicia, e ela os vê pela
+      própria tela. Antes: conferir os limites do plano gratuito, guardar a
+      senha nos Secrets, pensar na cópia de segurança e levar para o banco as
+      anotações e os produtos que já existem.
 19. **Arquivo de demonstração separado.** `dados/vendas.xlsx` está no Git: no
     computador da loja, cada venda muda um arquivo do repositório, e um
     `git checkout -- .` apaga as vendas. Usar outro nome para o arquivo de
@@ -85,6 +115,10 @@ tomadas estão em `docs/mapa.md`.
     - `NOMES_DOS_MESES` está repetido em `tela.py` e `datas.py`.
     - `venda.Venda` (Pydantic) e `vendas.Venda` (dicionário) têm o mesmo nome.
     - `src/desafio/datas.py` é o maior módulo.
+    - Os nomes com "venda" (`Venda`, `montar_venda_nova`) também servem à
+      devolução e à compra.
+    - `mostrar_registro`, em `tela.py`, faz as três telas de registrar, valida
+      e salva.
 22. **`leitor_llm.py` e `venda.py`** não são usados pela tela; ficam para o
     Gemini (item 23). `leitor_llm.py` importa `httpx2`, que é só uma
     dependência indireta.

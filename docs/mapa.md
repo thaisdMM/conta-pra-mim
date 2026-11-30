@@ -120,8 +120,7 @@
   vendas forem corrigidas ou apagadas.
 - A devolução com data duvidosa não entra no aviso de datas duvidosas.
 - O saldo negativo aparece como "R$ -25,00".
-- No código, os nomes com "venda" também servem à devolução e à compra, e o
-  glossário não define os termos novos.
+- No código, os nomes com "venda" também servem à devolução e à compra.
 
 ## O problema
 
@@ -160,6 +159,9 @@ pronto. A bagunça nasce de escrever tudo à mão, e os botões tiram essa causa
 | Estrutura do código da tarefa 3 | Uma ficha por lançamento, com cada campo e o seu aviso; uma função por regra | Remendar as listas paralelas do código antigo |
 | Lançamentos que não são venda | Coluna "Tipo" na mesma tabela (Venda, Compra de estoque, Devolução) | Aba própria; duas tabelas na mesma aba |
 | Valor vazio | O valor das outras vendas do produto, deduzido, quando todas têm o mesmo valor; com valores diferentes, a confirmar | Deixar vazio e só sugerir o valor no relatório |
+| Devolução | Botão próprio, com os passos da venda sem a entrega; gravada negativa e descontada no mês em que aconteceu | Ligar à venda original (pede um passo a mais) |
+| Compra de estoque | Botão próprio, com quantidade e total pago; fora do "Quanto vendi" | Quantidade escrita na observação; preço por unidade |
+| Frete na tela | Campo só na venda entregue; mostrado em "Quanto vendi" sem somar | Somar no total vendido; não mostrar |
 
 ## Pontos para o code review
 
@@ -248,9 +250,9 @@ Se estiver bom: tag `mvp` no último commit da versão mínima.
 
 ## Depois da versão mínima
 
-1. **Onde gravar para usar fora da loja (prioridade 1):** planilha do Google,
-   com o link da tela protegido por login; só mudam `ler_vendas` e
-   `gravar_vendas`, em `src/desafio/vendas.py`. Cuidado com os dados:
+1. **Onde gravar para usar fora da loja (prioridade 1):** planilha do Google
+   ou banco de dados na nuvem (por exemplo, Neon), com o link da tela protegido
+   por login (`docs/melhorias.md`, item 18). Cuidado com os dados:
    nome e telefone de clientes, forma de pagamento e bandeira do cartão.
 2. Publicar no Streamlit Community Cloud.
 3. Gemini: "conte a venda" preenche os botões; perguntas como "quanto vendi
