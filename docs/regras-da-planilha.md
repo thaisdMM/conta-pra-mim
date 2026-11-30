@@ -192,8 +192,8 @@ As vendas ficam em duas abas com as mesmas colunas: "Vendas por data" (pela
 data e, no mesmo dia, pela linha original) e "Vendas na ordem dela" (na ordem
 da planilha original), para ela conferir onde escreveu.
 
-Colunas: Data · Data duvidosa · Tipo · Produto · Pra quem · Valor · Frete ·
+Colunas: Data · Data duvidosa · Tipo · Produto · Quantidade · Pra quem · Valor · Frete ·
 Como pagou · Bandeira do cartão · Vezes · Entrega ou loja · Como entregou ·
 Rastreio · Observação · Linha original. Os valores são os da tela: Venda,
-Compra de estoque ou Devolução; Pix, Dinheiro, Cartão de crédito, Cartão de
+Compra de estoque ou Devolução; a Quantidade só existe nas compras novas; Pix, Dinheiro, Cartão de crédito, Cartão de
 débito, Fiado; Loja ou Entrega; Correios, Sedex, Motoboy, Outra.

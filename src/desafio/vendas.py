@@ -28,7 +28,7 @@ from desafio.planilha import (
     linha_das_vendas,
     organizar,
 )
-from desafio.tipo import VENDA
+from desafio.tipo import DEVOLUCAO, VENDA
 from desafio.valor import formatar_reais, ler_reais
 
 VENDAS = DADOS / "vendas.xlsx"
@@ -46,7 +46,7 @@ Venda = dict[str, str]
 
 @dataclass(frozen=True)
 class EscolhasDaVenda:
-    """O que a Maria escolheu na tela para registrar uma venda.
+    """O que a Maria escolheu na tela para registrar uma anotação.
 
     Attributes:
         dia: O dia da venda.
@@ -61,6 +61,9 @@ class EscolhasDaVenda:
         como_foi_a_outra: Como foi a entrega, quando ela escolhe Outra.
         rastreio: O código de rastreio, só em Correios e Sedex.
         observacao: O que mais ela quis anotar.
+        tipo: Venda, Devolução ou Compra de estoque.
+        frete: O valor do frete, só na venda entregue.
+        quantidade: Quantos itens, só na compra de estoque.
     """
 
     dia: date
@@ -75,6 +78,9 @@ class EscolhasDaVenda:
     como_foi_a_outra: str = ""
     rastreio: str = ""
     observacao: str = ""
+    tipo: str = VENDA
+    frete: Decimal | None = None
+    quantidade: int | None = None
 
 
 @dataclass(frozen=True)
@@ -86,12 +92,27 @@ class Total:
         quantidade: Quantas vendas há no período.
         com_data_duvidosa: Quantas dessas vendas têm a data duvidosa.
         sem_valor: Quantas dessas vendas estão sem valor e ficaram fora da soma.
+        devolucoes: Quantas devoluções há no período.
+        devolvido: A soma do que ela devolveu, sem sinal.
+        com_frete: Quantas vendas do período têm frete.
+        frete: A soma dos fretes, que não entra no valor.
+        devolucoes_sem_valor: Quantas devoluções não têm um valor que dê para ler.
     """
 
     valor: Decimal
     quantidade: int
     com_data_duvidosa: int
     sem_valor: int
+    devolucoes: int = 0
+    devolvido: Decimal = Decimal(0)
+    com_frete: int = 0
+    frete: Decimal = Decimal(0)
+    devolucoes_sem_valor: int = 0
+
+    @property
+    def ficou(self) -> Decimal:
+        """O total vendido menos o que foi devolvido."""
+        return self.valor - self.devolvido
 
 
 def vendas_antigas(caminho: Path) -> list[Venda]:
@@ -249,35 +270,56 @@ def como_entregou_e_rastreio(escolhas: EscolhasDaVenda) -> tuple[str, str]:
     return como_entregou, rastreio.valor
 
 
-def montar_venda_nova(escolhas: EscolhasDaVenda) -> Venda:
-    """Monta a venda nova com as colunas e os valores da planilha organizada.
+def frete_da_venda(escolhas: EscolhasDaVenda) -> str:
+    """Escreve o frete, que só existe na venda entregue.
 
     Args:
         escolhas: O que ela escolheu na tela.
 
     Returns:
-        A venda, com a data de certeza, o tipo Venda e a linha "nova".
+        O frete com vírgula; vazio sem frete ou fora da venda entregue.
+    """
+    entregue = escolhas.tipo == VENDA and escolhas.entrega_ou_loja == ENTREGA
+    return formatar_reais(escolhas.frete) if entregue and escolhas.frete else ""
+
+
+def montar_venda_nova(escolhas: EscolhasDaVenda) -> Venda:
+    """Monta a anotação nova com as colunas e os valores da planilha organizada.
+
+    Args:
+        escolhas: O que ela escolheu na tela.
+
+    Returns:
+        A anotação, com a data de certeza e a linha "nova". A devolução fica com
+        o valor negativo; a devolução e a compra ficam sem entrega.
     """
     bandeira, vezes = bandeira_e_vezes(escolhas)
-    como_entregou, rastreio = como_entregou_e_rastreio(escolhas)
+    entrega_ou_loja = escolhas.entrega_ou_loja
+    como_entregou, rastreio = NAO_SE_APLICA, NAO_SE_APLICA
+    if escolhas.tipo == VENDA:
+        como_entregou, rastreio = como_entregou_e_rastreio(escolhas)
+    else:
+        entrega_ou_loja = NAO_SE_APLICA
+    valor = -escolhas.valor if escolhas.tipo == DEVOLUCAO else escolhas.valor
     valores = (
         f"{escolhas.dia:%d/%m/%Y}",
         NAO,
-        VENDA,
+        escolhas.tipo,
         escolhas.produto.strip(),
+        "" if escolhas.quantidade is None else str(escolhas.quantidade),
         escolhas.pra_quem.strip(),
-        formatar_reais(escolhas.valor),
-        "",
+        formatar_reais(valor),
+        frete_da_venda(escolhas),
         escolhas.como_pagou,
         bandeira,
         vezes,
-        escolhas.entrega_ou_loja,
+        entrega_ou_loja,
         como_entregou,
         rastreio,
         escolhas.observacao.strip(),
         LINHA_DA_VENDA_NOVA,
     )
-    return dict(zip(COLUNAS_DAS_VENDAS, valores))
+    return dict(zip(COLUNAS_DAS_VENDAS, valores, strict=True))
 
 
 def sem_acento(texto: str) -> str:
@@ -453,20 +495,26 @@ def ler_data(texto: str) -> date | None:
 
 
 def meses_com_vendas(vendas: Sequence[Venda]) -> list[tuple[int, int]]:
-    """Lista os meses que têm vendas com data.
+    """Lista os meses que têm venda ou devolução com data.
 
     Args:
         vendas: As vendas.
 
     Returns:
-        O ano e o mês de cada mês com vendas, do mais antigo para o mais novo.
+        O ano e o mês de cada um desses meses, do mais antigo para o mais novo.
     """
-    datas = (ler_data(venda["Data"]) for venda in vendas if venda["Tipo"] == VENDA)
+    datas = (
+        ler_data(venda["Data"])
+        for venda in vendas
+        if venda["Tipo"] in (VENDA, DEVOLUCAO)
+    )
     return sorted({(dia.year, dia.month) for dia in datas if dia is not None})
 
 
 def total_vendido(vendas: Sequence[Venda], inicio: date, fim: date) -> Total:
-    """Soma as vendas de um período, sem a compra de estoque e a devolução.
+    """Soma as vendas de um período e, à parte, as devoluções e os fretes.
+
+    A compra de estoque fica fora.
 
     Args:
         vendas: As vendas.
@@ -474,21 +522,35 @@ def total_vendido(vendas: Sequence[Venda], inicio: date, fim: date) -> Total:
         fim: O último dia do período.
 
     Returns:
-        A soma, a quantidade, quantas têm a data duvidosa e quantas estão sem valor.
+        A soma, a quantidade, quantas têm a data duvidosa, quantas estão sem valor,
+        as devoluções e os fretes.
     """
-    no_periodo = [
+    do_periodo = [
         venda
         for venda in vendas
-        if venda["Tipo"] == VENDA
-        and (dia := ler_data(venda["Data"])) is not None
-        and inicio <= dia <= fim
+        if (dia := ler_data(venda["Data"])) is not None and inicio <= dia <= fim
     ]
+    no_periodo = [venda for venda in do_periodo if venda["Tipo"] == VENDA]
+    devolucoes = [venda for venda in do_periodo if venda["Tipo"] == DEVOLUCAO]
     valores = [ler_reais(venda["Valor"]) for venda in no_periodo]
+    devolvidos = [ler_reais(venda["Valor"]) for venda in devolucoes]
+    fretes = [
+        frete
+        for venda in no_periodo
+        if (frete := ler_reais(venda.get("Frete", ""))) is not None
+    ]
     return Total(
         valor=sum((valor for valor in valores if valor is not None), Decimal(0)),
         quantidade=len(no_periodo),
         com_data_duvidosa=sum(venda[DATA_DUVIDOSA] == SIM for venda in no_periodo),
         sem_valor=valores.count(None),
+        devolucoes=len(devolucoes),
+        devolvido=sum(
+            (abs(valor) for valor in devolvidos if valor is not None), Decimal(0)
+        ),
+        com_frete=len(fretes),
+        frete=sum(fretes, Decimal(0)),
+        devolucoes_sem_valor=devolvidos.count(None),
     )
 
 

@@ -26,9 +26,11 @@ ou um código de rastreio no meio de tudo. O pedido completo está em
 
 | | |
 |---|---|
-| 🛍️ **Registrar venda** | Ela toca em botões e quase não digita: o preço vem do produto e a data vem do dia. Um resumo aparece antes de salvar. |
+| 🛍️ **Registrar venda** | Ela toca em botões e quase não digita: o preço vem do produto e a data vem do dia. Quando a venda foi entregue, ela pode anotar o frete. Um resumo aparece antes de salvar. |
+| ↩️ **Registrar devolução** | Os mesmos passos da venda, sem a entrega, com a pergunta de como ela devolveu o dinheiro. |
+| 🧾 **Registrar compra de estoque** | O produto, a quantidade, o total pago, o fornecedor, o dia e o pagamento. |
 | 🔎 **Procurar venda** | Uma palavra (nome, produto, código) acha a venda em todas as colunas. Na tabela, ela corrige ou apaga. |
-| 💰 **Quanto vendi** | O total e o número de vendas de um mês ou entre duas datas. |
+| 💰 **Quanto vendi** | O total e o número de vendas de um mês ou entre duas datas. Quando há devolução, mostra o valor devolvido e o que ficou; o frete aparece sem somar no total. |
 | 📦 **Produtos** | Ela cadastra, muda ou apaga um produto e o preço; as vendas já registradas não mudam. |
 | ❓ **Para conferir** | As dúvidas da planilha antiga, da mais importante para a menos importante, cada uma com o número da venda e um botão para vê-la na tabela. |
 | 📄 **A planilha antiga** | As vendas que já estavam na planilha entram na tela organizadas, e as dúvidas viram um relatório. |
@@ -38,22 +40,32 @@ ou um código de rastreio no meio de tudo. O pedido completo está em
 <table>
   <tr>
     <th>🛍️ Registrar venda</th>
+    <th>↩️ Registrar devolução</th>
+    <th>🧾 Registrar compra de estoque</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/imagens/registrar.png" width="250" alt="Os sete botões da tela e a lista de produtos da venda"></td>
+    <td valign="top"><img src="docs/imagens/devolucao.png" width="250" alt="Devolução de uma pulseira de R$ 40,00, com o dinheiro devolvido no Pix"></td>
+    <td valign="top"><img src="docs/imagens/compra.png" width="250" alt="Compra de 20 brincos de argola por R$ 200,00 em dinheiro"></td>
+  </tr>
+  <tr>
     <th>🔎 Procurar venda</th>
     <th>💰 Quanto vendi</th>
-  </tr>
-  <tr>
-    <td><img src="docs/imagens/registrar.png" width="250" alt="Tela de registrar venda, com a lista de produtos"></td>
-    <td><img src="docs/imagens/procurar.png" width="250" alt="Busca pelo código AA123 achando uma venda"></td>
-    <td><img src="docs/imagens/quanto_vendi.png" width="250" alt="Total vendido em agosto de 2026: R$ 1.273,00 em 30 vendas"></td>
-  </tr>
-  <tr>
     <th>📦 Produtos</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/imagens/procurar.png" width="250" alt="Busca pelo código AA123 achando uma venda"></td>
+    <td valign="top"><img src="docs/imagens/quanto_vendi.png" width="250" alt="Setembro de 2026: R$ 1.689,00 em 37 vendas, uma devolução de R$ 40,00 e R$ 1.649,00 que ficaram"></td>
+    <td valign="top"><img src="docs/imagens/produtos.png" width="250" alt="Lista de produtos com o anel escolhido para mudar o nome, o preço ou apagar"></td>
+  </tr>
+  <tr>
     <th>❓ Para conferir</th>
+    <th></th>
     <th></th>
   </tr>
   <tr>
-    <td><img src="docs/imagens/produtos.png" width="250" alt="Lista de produtos com o anel escolhido para mudar o nome, o preço ou apagar"></td>
-    <td><img src="docs/imagens/para_conferir.png" width="250" alt="Dúvidas da planilha antiga em três grupos, com os cartões das datas fora de agosto e setembro"></td>
+    <td valign="top"><img src="docs/imagens/para_conferir.png" width="250" alt="Dúvidas da planilha antiga em três grupos, com os cartões das datas fora de agosto e setembro"></td>
+    <td></td>
     <td></td>
   </tr>
 </table>
@@ -64,11 +76,16 @@ ou um código de rastreio no meio de tudo. O pedido completo está em
 flowchart LR
     original["📄 Planilha original<br>(nunca é alterada)"]
     organizada["📊 Planilha organizada<br>+ aba Para conferir"]
-    vendas[("🗂️ dados/vendas.xlsx<br>todas as vendas")]
+    vendas[("🗂️ dados/vendas.xlsx<br>vendas, devoluções e compras")]
+    produtos[("🏷️ dados/produtos.xlsx<br>produtos e preços")]
     tela["📱 Tela da Maria"]
 
-    original -- "regras fixas, sem IA" --> organizada
-    original -- "na primeira abertura" --> vendas
+    original -- "regras fixas, sem IA<br>(pelo comando)" --> organizada
+    original -- "regras fixas, na primeira abertura" --> vendas
+    original -- "dúvidas do Para conferir" --> tela
+    vendas -- "preços, na primeira abertura" --> produtos
+    produtos -- "lista e preço" --> tela
+    tela -- "cadastrar, mudar, apagar produto" --> produtos
     tela -- "registrar, corrigir, apagar" --> vendas
     vendas -- "procurar, somar, baixar" --> tela
 ```
@@ -76,8 +93,9 @@ flowchart LR
 - **Regras fixas, sem IA:** cada coluna é organizada por uma regra escrita em
   [`docs/regras-da-planilha.md`](docs/regras-da-planilha.md). Uma data ou um
   valor deduzido fica marcado, e a aba Para conferir diz onde conferir.
-- **Um arquivo só:** as vendas antigas, as novas e as correções ficam em
-  `dados/vendas.xlsx`. O botão "Baixar minhas vendas" entrega esse arquivo.
+- **Um arquivo para as anotações:** as vendas antigas, as vendas, devoluções e
+  compras novas e as correções ficam em `dados/vendas.xlsx`. O botão "Baixar
+  minhas vendas" entrega esse arquivo.
 - **Datas sem erro novo:** a tela não aceita data depois de hoje, no horário
   de Brasília.
 
@@ -111,6 +129,11 @@ primeiro, Vendas por data, Vendas na ordem dela e Para conferir.
 - As dúvidas da planilha antiga não somem da tela depois de corrigidas, e o
   arquivo baixado pela tela não tem a aba Para conferir.
 - Uma venda com valor R$ 0,00 é aceita.
+- A devolução não fica ligada à venda original: é descontada no mês em que
+  aconteceu.
+- A compra de estoque não aparece em Quanto vendi e não tem valor por
+  unidade.
+- O frete é só mostrado: não se registra quem pagou.
 - O Gemini (`src/desafio/leitor_llm.py`) ainda não é usado pela tela: é o
   próximo passo, para ela contar a venda ou perguntar quanto vendeu.
 

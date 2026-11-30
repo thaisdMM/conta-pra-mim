@@ -123,7 +123,7 @@ def test_produto_salvo_pela_tela_aparece_na_lista(tela: AppTest) -> None:
     tela.radio(key="entrega_ou_loja").set_value("Loja").run()
     tela.button(key=BOTAO_DE_SALVAR).click().run()
 
-    assert "brinco de pena" in tela.radio(key="produto").options
+    assert "brinco de pena" in tela.radio(key="1_produto").options
 
 
 def test_procurar_mostra_a_tabela_com_todas_as_vendas(tela: AppTest) -> None:
@@ -419,3 +419,183 @@ def test_procurar_outras_vendas_volta_para_a_busca(tela: AppTest) -> None:
     tela.button(key="procurar_outras").click().run()
 
     assert tela.text_input(key="procura").value == ""
+
+
+ABRIR_DEVOLUCAO = "abrir_↩️ Registrar devolução"
+ABRIR_COMPRA = "abrir_🧾 Registrar compra de estoque"
+
+
+def registrar_devolucao_de_anel(tela: AppTest) -> None:
+    """Abre Registrar devolução, escolhe anel no Pix e salva."""
+    tela.button(key=ABRIR_DEVOLUCAO).click().run()
+    tela.radio(key="devolucao_produto").set_value("anel").run()
+    tela.radio(key="devolucao_como_pagou").set_value("Pix").run()
+    tela.button(key="devolucao_salvar").click().run()
+
+
+def comprar_anel(tela: AppTest, total: float) -> None:
+    """Abre a compra de estoque, escolhe anel com o total, no Pix, e salva."""
+    tela.button(key=ABRIR_COMPRA).click().run()
+    tela.radio(key="compra_produto").set_value("anel").run()
+    tela.number_input(key="compra_valor_anel").set_value(total).run()
+    tela.radio(key="compra_como_pagou").set_value("Pix").run()
+    tela.button(key="compra_salvar").click().run()
+
+
+def test_devolucao_salva_vai_para_o_arquivo(tela: AppTest) -> None:
+    """A devolução registrada fica no arquivo com o tipo Devolução."""
+    registrar_devolucao_de_anel(tela)
+
+    assert vendas.ler_vendas(vendas.VENDAS)[-1]["Tipo"] == "Devolução"
+
+
+def test_depois_de_salvar_a_devolucao_continua_na_mesma_parte(tela: AppTest) -> None:
+    """Salvar a devolução não volta a tela para Registrar venda."""
+    registrar_devolucao_de_anel(tela)
+
+    assert tela.title[1].value == "↩️ Registrar devolução"
+
+
+def test_devolucao_nao_pergunta_da_entrega(tela: AppTest) -> None:
+    """A tela de devolução não tem o passo da loja ou entrega."""
+    tela.button(key=ABRIR_DEVOLUCAO).click().run()
+
+    assert all(campo.key != "entrega_ou_loja" for campo in tela.radio)
+
+
+def test_valor_da_compra_comeca_em_zero(tela: AppTest) -> None:
+    """Na compra, o campo do total não vem com o preço de venda."""
+    tela.button(key=ABRIR_COMPRA).click().run()
+    tela.radio(key="compra_produto").set_value("anel").run()
+
+    assert tela.number_input(key="compra_valor_anel").value == 0
+
+
+def test_compra_sem_o_total_pede_o_total(tela: AppTest) -> None:
+    """Salvar a compra sem o total mostra que ele falta."""
+    tela.button(key=ABRIR_COMPRA).click().run()
+    tela.radio(key="compra_produto").set_value("anel").run()
+    tela.radio(key="compra_como_pagou").set_value("Pix").run()
+
+    tela.button(key="compra_salvar").click().run()
+
+    assert any("o total pago" in aviso for aviso in avisos(tela))
+
+
+def test_compra_salva_vai_para_o_arquivo(tela: AppTest) -> None:
+    """A compra registrada fica no arquivo com o tipo e o total pago."""
+    comprar_anel(tela, 200.0)
+
+    salva = vendas.ler_vendas(vendas.VENDAS)[-1]
+    assert (salva["Tipo"], salva["Valor"]) == ("Compra de estoque", "200,00")
+
+
+def test_produto_novo_da_compra_nao_entra_na_lista(tela: AppTest) -> None:
+    """Um produto escrito em "Outro" na compra não muda a lista de produtos."""
+    lista_antes = produtos.ler_produtos(produtos.PRODUTOS)
+    tela.button(key=ABRIR_COMPRA).click().run()
+    tela.radio(key="compra_produto").set_value("✏️ Outro").run()
+    tela.text_input(key="compra_outro_produto").input("fecho").run()
+    tela.number_input(key="compra_valor_✏️ Outro").set_value(10.0).run()
+    tela.radio(key="compra_como_pagou").set_value("Pix").run()
+
+    tela.button(key="compra_salvar").click().run()
+
+    assert produtos.ler_produtos(produtos.PRODUTOS) == lista_antes
+
+
+def test_frete_nao_aparece_antes_de_escolher_a_entrega(tela: AppTest) -> None:
+    """Sem escolher Entregou, não há campo de frete."""
+    assert all(campo.key != "frete" for campo in tela.number_input)
+
+
+def test_frete_aparece_em_zero_quando_entregou(tela: AppTest) -> None:
+    """Ao escolher Entregou, o campo do frete aparece em zero."""
+    tela.radio(key="entrega_ou_loja").set_value("Entrega").run()
+
+    assert tela.number_input(key="frete").value == 0
+
+
+def test_quanto_vendi_mostra_o_frete_do_mes(tela: AppTest) -> None:
+    """No mês com frete, a tela mostra o valor do frete."""
+    tela.button(key="abrir_💰 Quanto vendi").click().run()
+
+    tela.radio(key="periodo").set_value("Agosto 2026").run()
+
+    assert any("**Frete (1):** R$ 12,00" in texto.value for texto in tela.markdown)
+
+
+def test_quanto_vendi_mostra_a_devolucao_do_mes(tela: AppTest) -> None:
+    """No mês com devolução, a tela mostra quantas foram e o valor."""
+    tela.button(key="abrir_💰 Quanto vendi").click().run()
+
+    tela.radio(key="periodo").set_value("Setembro 2026").run()
+
+    assert any(
+        "**Devoluções (1):** − R$ 40,00" in texto.value for texto in tela.markdown
+    )
+
+
+def test_compra_sem_quantidade_fica_com_a_coluna_vazia(tela: AppTest) -> None:
+    """A quantidade deixada em zero não é gravada."""
+    comprar_anel(tela, 200.0)
+
+    assert vendas.ler_vendas(vendas.VENDAS)[-1]["Quantidade"] == ""
+
+
+def test_depois_de_salvar_os_campos_sao_novos(tela: AppTest) -> None:
+    """Depois de salvar, nenhum campo de escolha é o mesmo de antes na tela."""
+    escolher_anel_no_pix_na_loja(tela)
+    antes = {campo.id for campo in tela.radio}
+
+    tela.button(key=BOTAO_DE_SALVAR).click().run()
+
+    assert antes.isdisjoint(campo.id for campo in tela.radio)
+
+
+def test_trocar_o_produto_da_compra_zera_a_quantidade(tela: AppTest) -> None:
+    """A quantidade escrita para um produto não passa para outro."""
+    tela.button(key=ABRIR_COMPRA).click().run()
+    tela.radio(key="compra_produto").set_value("anel").run()
+    tela.number_input[0].set_value(20).run()
+
+    tela.radio(key="compra_produto").set_value("colar").run()
+
+    assert tela.number_input[0].value == 0
+
+
+def test_devolucao_sem_valor_nao_e_salva(tela: AppTest) -> None:
+    """Uma devolução de zero reais não vai para o arquivo."""
+    quantas_antes = len(vendas.ler_vendas(vendas.VENDAS))
+    tela.button(key=ABRIR_DEVOLUCAO).click().run()
+    tela.radio(key="devolucao_produto").set_value("anel").run()
+    tela.number_input(key="devolucao_valor_anel").set_value(0.0).run()
+    tela.radio(key="devolucao_como_pagou").set_value("Pix").run()
+
+    tela.button(key="devolucao_salvar").click().run()
+
+    assert len(vendas.ler_vendas(vendas.VENDAS)) == quantas_antes
+
+
+def test_resumo_da_devolucao_comeca_pela_devolucao(tela: AppTest) -> None:
+    """O resumo diz "devolução de" antes do produto."""
+    tela.button(key=ABRIR_DEVOLUCAO).click().run()
+    tela.radio(key="devolucao_produto").set_value("pulseira").run()
+    tela.radio(key="devolucao_como_pagou").set_value("Pix").run()
+
+    assert any("devolução de **pulseira**" in aviso for aviso in avisos(tela))
+
+
+def test_quanto_vendi_avisa_da_devolucao_sem_valor(tela: AppTest) -> None:
+    """A devolução sem valor é avisada, porque não é descontada."""
+    todas = vendas.ler_vendas(vendas.VENDAS)
+    sem_valor = [
+        venda | {"Valor": ""} if venda["Tipo"] == "Devolução" else venda
+        for venda in todas
+    ]
+    vendas.gravar_arquivo_das_vendas(sem_valor, vendas.VENDAS)
+    tela.button(key="abrir_💰 Quanto vendi").click().run()
+
+    tela.radio(key="periodo").set_value("Setembro 2026").run()
+
+    assert any("devolução(ões) sem valor" in aviso for aviso in avisos(tela))

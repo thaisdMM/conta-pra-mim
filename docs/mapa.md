@@ -82,6 +82,18 @@
   cartão com o número da venda e o botão "Ver esta venda na tabela", que abre
   Procurar venda só com aquela venda. A dúvida de uma venda apagada não
   aparece. As frases novas valem também para a aba Para conferir.
+- Feito: na branch `fix/data-futura-e-pergunta-das-datas`, uma data futura não
+  é mais salva como hoje, e a explicação das datas para conferir ficou mais
+  clara (tela e Excel).
+- Feito: na branch `feat/devolucao-compra-e-frete`, os botões "Registrar
+  devolução" e "Registrar compra de estoque" (com quantidade e total pago), o
+  frete na venda entregue e, em "Quanto vendi", as devoluções descontadas no
+  "Ficou" e o frete mostrado sem somar. A compra de estoque fica fora do
+  "Quanto vendi". Coluna nova: Quantidade.
+- Feito: code review da branch. Corrigido: depois de salvar, a tela volta
+  vazia (antes as opções ficavam marcadas, mas esquecidas); a devolução exige
+  valor, e a devolução sem valor é avisada em "Quanto vendi"; trocar de produto
+  zera a quantidade; o resumo diz "devolução de".
 - Próxima: nenhuma tarefa aprovada. A lista completa está em
   `docs/melhorias.md`.
 - A Maria confere: "argola dourada" e "brinco argola" (R$ 35,00), "colar" e
@@ -90,6 +102,26 @@
 - Na nova conversa: ler `CLAUDE.md`, `CLAUDE.local.md`, este mapa,
   `enunciado.md` e `docs/regras-da-planilha.md`; mostrar o cartão e esperar o
   "ok".
+
+## Limitações para revisar
+
+- A devolução não fica ligada à venda original e é descontada no mês em que
+  aconteceu.
+- A devolução guarda como o dinheiro voltou, não como a pessoa tinha pago.
+- Produto novo escrito numa devolução ou compra não entra na lista de produtos.
+- A compra de estoque tem só o total pago, sem valor por unidade, e não aparece
+  em "Quanto vendi".
+- A compra antiga fica sem quantidade: o "20" continua escrito no produto.
+- O frete é só mostrado: não se registra quem pagou, e ele não é somado nem
+  descontado.
+- A linha 19 tem frete e continua "a confirmar" na entrega.
+- Data incompleta ou ano com dois números no calendário volta para hoje.
+- A explicação das datas para conferir é um texto fixo: não muda se essas
+  vendas forem corrigidas ou apagadas.
+- A devolução com data duvidosa não entra no aviso de datas duvidosas.
+- O saldo negativo aparece como "R$ -25,00".
+- No código, os nomes com "venda" também servem à devolução e à compra, e o
+  glossário não define os termos novos.
 
 ## O problema
 
