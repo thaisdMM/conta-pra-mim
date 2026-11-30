@@ -7,15 +7,19 @@ import streamlit
 from desafio.planilha import LINHA_ORIGINAL, ORIGINAL, organizar
 from desafio.relatorio import (
     ANO_DEDUZIDO,
+    DATAS_CONFUSAS,
     DATAS_PELAS_ANOTACOES_EM_VOLTA,
     DIA_E_MES_TROCAVEIS,
     DIA_FORA_DA_ORDEM,
     ENTREGA,
     MES_DIFERENTE,
     MES_FORA_DO_PERIODO,
+    O_QUE_CONFIRMAR,
     PAGAMENTO,
+    PERGUNTA_DAS_DATAS,
     PRA_QUEM,
     REPETIDAS,
+    SE_FOR_SIM,
     SO_SEPARADOS,
     VALORES,
     ItemParaConferir,
@@ -51,15 +55,6 @@ GRUPOS = (
         (ANO_DEDUZIDO, DIA_E_MES_TROCAVEIS, SO_SEPARADOS),
     ),
 )
-SITUACOES_DE_DATA = (
-    MES_FORA_DO_PERIODO,
-    DATAS_PELAS_ANOTACOES_EM_VOLTA,
-    MES_DIFERENTE,
-    DIA_FORA_DA_ORDEM,
-    ANO_DEDUZIDO,
-    DIA_E_MES_TROCAVEIS,
-)
-
 Duvidas = dict[Situacao, list[ItemParaConferir]]
 VerVenda = Callable[[str], None]
 
@@ -116,21 +111,25 @@ def contar_duvidas(quantas: int) -> str:
 
 
 def mostrar_introducao(duvidas: Duvidas) -> None:
-    """Explica em poucas frases o que é esta parte e quantas dúvidas há.
+    """Diz quantas dúvidas há e pergunta o ano e os meses antes das datas.
 
     Args:
         duvidas: Os itens de cada situação.
     """
     total = sum(len(itens) for itens in duvidas.values())
-    de_data = len(
-        {item.linha for situacao in SITUACOES_DE_DATA for item in duvidas[situacao]}
+    perguntas = "\n".join(
+        f"{numero}. {frase}" for numero, frase in enumerate(O_QUE_CONFIRMAR, 1)
     )
+    confusas = "\n".join(f"- {frase}" for frase in DATAS_CONFUSAS)
     streamlit.info(
-        f"Na sua planilha antiga, encontrei **{total} coisas** que eu precisei "
-        "adivinhar ou arrumar. A maioria é de **datas**: suas vendas são de "
-        f"agosto e setembro, e **{de_data} vendas** tinham a data fora desses "
-        "meses, fora da ordem, sem ano ou vazia.\n\n"
-        "Elas estão separadas da mais importante para a menos importante."
+        f"Na sua planilha antiga, encontrei **{total} coisas** para você olhar. "
+        "A maioria é de **datas**.\n\n"
+        f"**{PERGUNTA_DAS_DATAS}**\n\n"
+        f"{perguntas}\n\n"
+        f"{SE_FOR_SIM}\n\n"
+        f"{confusas}\n\n"
+        "Algumas datas que coloquei podem estar erradas. **Confira os erros "
+        "abaixo**, um por um, e, para corrigir, vá em **Procurar venda**."
     )
     for titulo, cor, _, situacoes in GRUPOS:
         quantas = sum(len(duvidas[situacao]) for situacao in situacoes)

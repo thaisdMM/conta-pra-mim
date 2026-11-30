@@ -9,7 +9,11 @@ from openpyxl.styles import Font
 from desafio.datas import organizar_datas
 from desafio.ficha import COLUNA_DA_DATA, Ficha, ler_linhas
 from desafio.organizar import montar_fichas
-from desafio.relatorio import montar_leia_primeiro, montar_para_conferir
+from desafio.relatorio import (
+    PERGUNTA_DAS_DATAS,
+    montar_leia_primeiro,
+    montar_para_conferir,
+)
 
 DADOS = Path(__file__).resolve().parents[2] / "dados"
 ORIGINAL = DADOS / "planilha_original_maria.xlsx"
@@ -22,6 +26,7 @@ COLUNAS_DAS_VENDAS = (
     DATA_DUVIDOSA,
     "Tipo",
     "Produto",
+    "Quantidade",
     "Pra quem",
     "Valor",
     "Frete",
@@ -69,6 +74,7 @@ def linha_das_vendas(ficha: Ficha) -> list[str | int]:
         SIM if ficha.data.duvidosa else NAO,
         ficha.tipo.valor,
         ficha.produto.valor,
+        "",
         ficha.pra_quem.valor,
         ficha.valor.valor,
         ficha.frete.valor,
@@ -147,6 +153,8 @@ def gravar(fichas: Sequence[Ficha], caminho: Path) -> None:
     leia_primeiro.column_dimensions["A"].width = 100
     for frase in montar_leia_primeiro(fichas):
         leia_primeiro.append([frase])
+        if frase == PERGUNTA_DAS_DATAS:
+            leia_primeiro.cell(leia_primeiro.max_row, 1).font = Font(bold=True)
     gravar_vendas(pasta, VENDAS_POR_DATA, sorted(fichas, key=chave_da_data))
     gravar_vendas(pasta, VENDAS_NA_ORDEM_DELA, fichas)
     gravar_para_conferir(pasta, fichas)

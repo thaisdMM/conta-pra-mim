@@ -177,6 +177,12 @@ porque li a venda seguinte como 15/09. Ficaram 17/08, a segunda seguinte, e
 | Sugerir o produto enquanto ela digita (`selectbox` com `accept_new_options`) | Adiada | Trocaria os botões da lista; o aviso de nome repetido resolve agora |
 | Mostrar as dúvidas por assunto, em três grupos (Confira primeiro, Confira quando puder, Só aviso), escolhido num protótipo com três jeitos | Aceita | É o jeito que separa o que muda o total do que é só aviso, sem esconder nenhuma dúvida |
 | Não mostrar a dúvida de uma venda apagada da tabela | Aceita | Sem a venda, não há o que conferir nem o que abrir na tabela |
+| Descontar a devolução no mês em que a pessoa devolveu, sem ligar à venda original | Aceita | É quando o dinheiro sai; a ligação pedia um passo a mais. Ficou como limitação |
+| Compra de estoque sem campo de quantidade, com a quantidade na observação | Recusada | A quantidade ajuda: entrou um campo, com o total pago e sem valor por unidade |
+| Não mostrar o frete em "Quanto vendi" | Recusada | Ela precisa ver o frete e a devolução do mês, sem somar no total vendido |
+| Começar quantidade, total pago e frete em zero, depois de a prova no navegador mostrar os botões − e + desligados nos campos vazios | Aguardando revisão | Zero quer dizer "não informado", e ela pode só tocar no + |
+| Corrigir depois do code review: tela que mantinha as opções marcadas depois de salvar, devolução sem valor, quantidade que passava de um produto para outro e testes com mais de um comportamento | Aceita | A primeira podia gravar o dia errado na segunda venda seguida |
+| Atualizar o README só nas funções e capturas, deixando o diagrama "Como funciona" como estava | Recusada | O diagrama era anterior às mudanças: faltavam a lista de produtos, a leitura da planilha original pelo "Para conferir" e a devolução e a compra |
 
 ## Revisão do plano
 

@@ -1,9 +1,10 @@
-"""A tela da Maria: registrar uma venda, procurar, ver quanto vendeu e conferir.
+"""A tela da Maria: registrar, procurar, ver quanto vendeu e conferir.
 
 Rodar: uv run streamlit run src/desafio/tela.py
 """
 
 import calendar
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -57,6 +58,7 @@ PIX, DINHEIRO, FIADO = FORMAS_FORA_DO_CARTAO
 OUTRO_PRODUTO = "✏️ Outro"
 NAO_SEI_A_BANDEIRA = "Não sei"
 VENDA_SALVA = "venda_salva"
+REGISTROS_SALVOS = "registros_salvos"
 CORRECOES_SALVAS = "correcoes_salvas"
 PRODUTO_SALVO = "produto_salvo"
 PRODUTO_DA_LISTA = "produto_da_lista"
@@ -76,6 +78,8 @@ O_QUE_MOSTRAR = {
 }
 TIPO_DO_EXCEL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 PARTE = "parte"
+REGISTRAR_DEVOLUCAO = "↩️ Registrar devolução"
+REGISTRAR_COMPRA = "🧾 Registrar compra de estoque"
 REGISTRAR, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS, PARA_CONFERIR = (
     "🛍️ Registrar venda",
     "🔎 Procurar venda",
@@ -84,6 +88,8 @@ REGISTRAR, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS, PARA_CONFERIR = (
     "❓ Para conferir",
 )
 HOJE, ONTEM, OUTRO_DIA = "Hoje", "Ontem", "📅 Outro dia"
+PRIMEIRO_DIA_DO_CALENDARIO = date(2000, 1, 1)
+ULTIMO_DIA_DO_CALENDARIO = date(2100, 12, 31)
 PAGAMENTOS = {
     PIX: "📱 Pix",
     DINHEIRO: "💵 Dinheiro",
@@ -203,169 +209,374 @@ def escolher(titulo: str, opcoes: list[str], chave: str) -> str | None:
     return streamlit.radio(titulo, opcoes, index=None, key=chave)
 
 
-def escolher_dia() -> date:
-    """Mostra hoje, ontem e o calendário.
+@dataclass(frozen=True)
+class TextosDoRegistro:
+    """O que muda na tela entre registrar venda, devolução e compra de estoque.
+
+    Attributes:
+        tipo: O tipo gravado na anotação.
+        prefixo: O começo do nome dos campos.
+        o_que: A pergunta do produto.
+        escreva: O texto do campo de "Outro".
+        quem: A pergunta da pessoa.
+        nome: O texto do campo do nome.
+        pagamento: A pergunta do pagamento.
+        botao: O texto do botão de salvar.
+        salvo: O começo da mensagem depois de salvar.
+        de_novo: Como registrar outra.
+    """
+
+    tipo: str
+    prefixo: str
+    o_que: str
+    escreva: str
+    quem: str
+    nome: str
+    pagamento: str
+    botao: str
+    salvo: str
+    de_novo: str
+
+
+REGISTROS = {
+    REGISTRAR: TextosDoRegistro(
+        tipo=VENDA,
+        prefixo="",
+        o_que="O que você vendeu?",
+        escreva="Escreva o que vendeu",
+        quem="Para quem?",
+        nome="Nome da cliente (se souber)",
+        pagamento="Como pagou?",
+        botao="✅ Salvar venda",
+        salvo="✅ Venda salva",
+        de_novo="Para registrar outra venda",
+    ),
+    REGISTRAR_DEVOLUCAO: TextosDoRegistro(
+        tipo=DEVOLUCAO,
+        prefixo="devolucao_",
+        o_que="O que a pessoa devolveu?",
+        escreva="Escreva o que devolveram",
+        quem="Quem devolveu?",
+        nome="Nome da cliente (se souber)",
+        pagamento="Como você devolveu o dinheiro?",
+        botao="✅ Salvar devolução",
+        salvo="✅ Devolução salva",
+        de_novo="Para registrar outra devolução",
+    ),
+    REGISTRAR_COMPRA: TextosDoRegistro(
+        tipo=COMPRA_DE_ESTOQUE,
+        prefixo="compra_",
+        o_que="O que você comprou?",
+        escreva="Escreva o que comprou",
+        quem="De qual fornecedor?",
+        nome="Nome do fornecedor (se souber)",
+        pagamento="Como pagou?",
+        botao="✅ Salvar compra",
+        salvo="✅ Compra salva",
+        de_novo="Para registrar outra compra",
+    ),
+}
+
+
+def escolher_dia(prefixo: str) -> date:
+    """Mostra hoje, ontem e o calendário, que aceita dias depois de hoje.
+
+    Args:
+        prefixo: O começo do nome dos campos.
 
     Returns:
         O dia escolhido; hoje, se ela não mudar.
     """
-    quando = streamlit.radio("Quando?", [HOJE, ONTEM, OUTRO_DIA], key="quando")
+    quando = streamlit.radio(
+        "Quando?", [HOJE, ONTEM, OUTRO_DIA], key=f"{prefixo}quando"
+    )
     if quando == ONTEM:
         return hoje() - timedelta(days=1)
     if quando == OUTRO_DIA:
         dia = streamlit.date_input(
             "Escolha o dia",
             value=hoje(),
-            max_value=hoje(),
+            min_value=PRIMEIRO_DIA_DO_CALENDARIO,
+            max_value=ULTIMO_DIA_DO_CALENDARIO,
             format="DD/MM/YYYY",
-            key="dia",
+            key=f"{prefixo}dia",
         )
         if isinstance(dia, date):
             return dia
     return hoje()
 
 
-def mostrar_registro(precos: Produtos) -> None:
-    """Mostra as escolhas da venda, o resumo e o botão de salvar.
-
-    Um nome escrito em "Outro" que já está na lista, com outra maiúscula ou
-    outro acento, vira o nome da lista.
+def tocou_em_salvar(textos: TextosDoRegistro) -> bool:
+    """Mostra o botão de salvar.
 
     Args:
-        precos: O preço de cada produto da lista, em ordem alfabética.
+        textos: Os textos da tela aberta.
+
+    Returns:
+        True quando ela acabou de tocar no botão.
     """
-    if venda_salva := streamlit.session_state.pop(VENDA_SALVA, None):
-        streamlit.success(venda_salva)
-        streamlit.html(IR_PARA_O_TOPO, unsafe_allow_javascript=True)
-    streamlit.header("1. O que você vendeu?")
-    escolha = escolher("Produto", [*precos, OUTRO_PRODUTO], "produto")
-    produto = escolha or ""
-    if escolha == OUTRO_PRODUTO:
-        produto = streamlit.text_input(
-            "Escreva o que vendeu", placeholder="Ex.: brinco", key="outro_produto"
-        )
-        if (existente := nome_que_ja_existe(precos, produto)) is not None:
-            streamlit.info(
-                f"Esse produto já existe: **{existente}**. Vou usar esse nome."
-            )
-            produto = existente
-    preco = precos.get(produto, Decimal(0))
+    return streamlit.button(
+        textos.botao, type="primary", width="stretch", key=f"{textos.prefixo}salvar"
+    )
+
+
+def escolher_valor(
+    textos: TextosDoRegistro, escolha: str | None, preco: Decimal
+) -> Decimal:
+    """Mostra o campo do valor, já com o preço do produto; na compra, em zero.
+
+    Args:
+        textos: Os textos da tela aberta.
+        escolha: O produto marcado na lista.
+        preco: O preço do produto na lista.
+
+    Returns:
+        O valor escrito.
+    """
+    compra = textos.tipo == COMPRA_DE_ESTOQUE
     valor = streamlit.number_input(
-        "Valor (R$)",
+        "Total pago (R$)" if compra else "Valor (R$)",
         min_value=0.0,
-        value=float(preco),
+        value=0.0 if compra else float(preco),
         step=1.0,
         format="%.2f",
-        key=f"valor_{escolha}",
+        key=f"{textos.prefixo}valor_{escolha}",
     )
+    return Decimal(str(valor or 0))
 
-    streamlit.header("2. Para quem?")
-    pra_quem = streamlit.text_input(
-        "Nome da cliente (se souber)", placeholder="Ex.: Ana", key="pra_quem"
-    )
 
-    streamlit.header("3. Quando?")
-    dia = escolher_dia()
+def mostrar_entrega(prefixo: str) -> tuple[str, str, str, str, Decimal]:
+    """Mostra se foi na loja ou entregou e, quando entregou, os campos da entrega.
 
-    streamlit.header("4. Como pagou?")
-    como_pagou = streamlit.radio(
-        "Pagamento",
-        list(PAGAMENTOS),
-        index=None,
-        format_func=PAGAMENTOS.__getitem__,
-        key="como_pagou",
-    )
-    bandeira: str | None = ""
-    vezes = ""
-    if como_pagou in (CARTAO_DE_CREDITO, CARTAO_DE_DEBITO):
-        bandeira = escolher(
-            "Bandeira", ["Visa", "Master", NAO_SEI_A_BANDEIRA], "bandeira"
-        )
-        if bandeira == NAO_SEI_A_BANDEIRA:
-            bandeira = ""
-    if como_pagou == CARTAO_DE_CREDITO:
-        vezes = escolher("Em quantas vezes?", list("123456"), "vezes") or ""
+    Args:
+        prefixo: O começo do nome dos campos.
 
+    Returns:
+        Loja ou Entrega, como entregou, como foi a outra, o rastreio e o frete.
+    """
     streamlit.header("5. Na loja ou entregou?")
     entrega_ou_loja = streamlit.radio(
         "Entrega",
         list(ENTREGAS),
         index=None,
         format_func=ENTREGAS.__getitem__,
-        key="entrega_ou_loja",
+        key=f"{prefixo}entrega_ou_loja",
     )
-    como_entregou, como_foi_a_outra, rastreio = "", "", ""
+    como_entregou, como_foi_a_outra, rastreio, frete = "", "", "", 0.0
     if entrega_ou_loja == ENTREGA:
         como_entregou = (
-            escolher("Como entregou?", list(COMO_ENTREGOU), "como_entregou") or ""
+            escolher("Como entregou?", list(COMO_ENTREGOU), f"{prefixo}como_entregou")
+            or ""
         )
     if como_entregou == OUTRA_ENTREGA:
         como_foi_a_outra = streamlit.text_input(
-            "Como foi?", placeholder="Ex.: buscou em casa", key="como_foi_a_outra"
+            "Como foi?",
+            placeholder="Ex.: buscou em casa",
+            key=f"{prefixo}como_foi_a_outra",
         )
     if como_entregou in ENTREGAS_COM_RASTREIO:
         rastreio = streamlit.text_input(
             "Código de rastreio (se tiver)",
             placeholder="Ex.: AA123456789BR",
-            key="rastreio",
+            key=f"{prefixo}rastreio",
+        )
+    if entrega_ou_loja == ENTREGA:
+        frete = streamlit.number_input(
+            "Frete (R$), se teve",
+            min_value=0.0,
+            value=0.0,
+            step=1.0,
+            format="%.2f",
+            key=f"{prefixo}frete",
+        )
+    return (
+        entrega_ou_loja or "",
+        como_entregou,
+        como_foi_a_outra or "",
+        rastreio or "",
+        Decimal(str(frete or 0)),
+    )
+
+
+def resumir(escolhas: EscolhasDaVenda, nova: Venda) -> str:
+    """Escreve a frase para ela conferir antes e depois de salvar.
+
+    Args:
+        escolhas: O que ela escolheu na tela.
+        nova: A anotação montada.
+
+    Returns:
+        A frase com o produto, a pessoa, o valor com o cifrão protegido, o
+        pagamento e o dia.
+    """
+    valor = escrever_reais_na_tela(escolhas.valor).replace("$", "\\$")
+    produto, como_pagou, dia = nova["Produto"], nova["Como pagou"], nova["Data"]
+    if escolhas.tipo == DEVOLUCAO:
+        cliente = nova["Pra quem"] or "cliente sem nome"
+        return (
+            f"devolução de **{produto}**, de **{cliente}**, **{valor}** devolvidos "
+            f"no **{como_pagou}**, no dia **{dia}**."
+        )
+    if escolhas.tipo == COMPRA_DE_ESTOQUE:
+        quantos = f" (quantidade: {nova['Quantidade']})" if nova["Quantidade"] else ""
+        fornecedor = nova["Pra quem"] or "sem nome"
+        return (
+            f"compra de **{produto}**{quantos}, fornecedor **{fornecedor}**, "
+            f"total **{valor}**, no **{como_pagou}**, no dia **{dia}**."
+        )
+    cliente = nova["Pra quem"] or "cliente sem nome"
+    entrega = nova["Como entregou"] if escolhas.entrega_ou_loja != LOJA else "na loja"
+    frete = ""
+    if nova["Frete"] and escolhas.frete is not None:
+        escrito = escrever_reais_na_tela(escolhas.frete).replace("$", "\\$")
+        frete = f", frete **{escrito}**"
+    return (
+        f"**{produto}** para **{cliente}**, **{valor}**{frete}, "
+        f"no **{como_pagou}**, **{entrega}**, no dia **{dia}**."
+    )
+
+
+def mostrar_registro(precos: Produtos, parte: str) -> None:
+    """Mostra as escolhas, o resumo e o botão de salvar a venda, devolução ou compra.
+
+    Um nome escrito em "Outro" que já está na lista, com outra maiúscula ou
+    outro acento, vira o nome da lista. Só a venda põe produto novo na lista.
+    Depois de salvar, os campos ganham nomes novos e a tela volta vazia.
+
+    Args:
+        precos: O preço de cada produto da lista, em ordem alfabética.
+        parte: A parte aberta, uma das três de registrar.
+    """
+    rodada = streamlit.session_state.get(REGISTROS_SALVOS, 0)
+    prefixo = REGISTROS[parte].prefixo + (f"{rodada}_" if rodada else "")
+    textos = replace(REGISTROS[parte], prefixo=prefixo)
+    venda = textos.tipo == VENDA
+    compra = textos.tipo == COMPRA_DE_ESTOQUE
+    if venda_salva := streamlit.session_state.pop(VENDA_SALVA, None):
+        streamlit.success(venda_salva)
+        streamlit.html(IR_PARA_O_TOPO, unsafe_allow_javascript=True)
+    streamlit.header(f"1. {textos.o_que}")
+    escolha = escolher("Produto", [*precos, OUTRO_PRODUTO], f"{prefixo}produto")
+    produto = escolha or ""
+    if escolha == OUTRO_PRODUTO:
+        produto = streamlit.text_input(
+            textos.escreva, placeholder="Ex.: brinco", key=f"{prefixo}outro_produto"
+        )
+        if (existente := nome_que_ja_existe(precos, produto)) is not None:
+            streamlit.info(
+                f"Esse produto já existe: **{existente}**. Vou usar esse nome."
+            )
+            produto = existente
+    quantidade = 0
+    if compra:
+        quantidade = streamlit.number_input(
+            "Quantos? (se souber)",
+            min_value=0,
+            value=0,
+            step=1,
+            key=f"{prefixo}quantidade_{escolha}",
+        )
+    valor = escolher_valor(textos, escolha, precos.get(produto, Decimal(0)))
+
+    streamlit.header(f"2. {textos.quem}")
+    pra_quem = streamlit.text_input(
+        textos.nome,
+        placeholder="Ex.: Ana",
+        key=f"{prefixo}pra_quem",
+    )
+
+    streamlit.header("3. Quando?")
+    dia = escolher_dia(prefixo)
+    if dia > hoje():
+        streamlit.warning(f"**{dia:%d/%m/%Y}** é depois de hoje. Confira o dia.")
+
+    streamlit.header(f"4. {textos.pagamento}")
+    como_pagou = streamlit.radio(
+        "Pagamento",
+        list(PAGAMENTOS),
+        index=None,
+        format_func=PAGAMENTOS.__getitem__,
+        key=f"{prefixo}como_pagou",
+    )
+    bandeira: str | None = ""
+    vezes = ""
+    if como_pagou in (CARTAO_DE_CREDITO, CARTAO_DE_DEBITO):
+        bandeira = escolher(
+            "Bandeira",
+            ["Visa", "Master", NAO_SEI_A_BANDEIRA],
+            f"{prefixo}bandeira",
+        )
+        if bandeira == NAO_SEI_A_BANDEIRA:
+            bandeira = ""
+    if como_pagou == CARTAO_DE_CREDITO:
+        vezes = escolher("Em quantas vezes?", list("123456"), f"{prefixo}vezes") or ""
+
+    entrega_ou_loja, como_entregou, como_foi_a_outra, rastreio = LOJA, "", "", ""
+    frete = None
+    if venda:
+        entrega_ou_loja, como_entregou, como_foi_a_outra, rastreio, frete = (
+            mostrar_entrega(prefixo)
         )
 
-    streamlit.header("6. Quer anotar mais alguma coisa?")
+    streamlit.header(f"{6 if venda else 5}. Quer anotar mais alguma coisa?")
     observacao = streamlit.text_input(
-        "Observação (se quiser)", placeholder="Escreva aqui", key="observacao"
+        "Observação (se quiser)",
+        placeholder="Escreva aqui",
+        key=f"{prefixo}observacao",
     )
 
     faltando = [
         nome
         for nome, campo in (
             ("o produto", produto),
+            ("o total pago" if compra else "o valor", valor or venda),
             ("como pagou", como_pagou),
             ("em quantas vezes", vezes or como_pagou != CARTAO_DE_CREDITO),
             ("se foi na loja ou entregou", entrega_ou_loja),
-            ("como entregou", como_entregou or entrega_ou_loja == LOJA),
+            ("como entregou", como_entregou or entrega_ou_loja != ENTREGA),
         )
         if not campo
     ]
     if faltando:
-        if streamlit.button(
-            "✅ Salvar venda", type="primary", width="stretch", key="salvar"
-        ):
+        if tocou_em_salvar(textos):
             streamlit.warning("Falta escolher: " + ", ".join(faltando) + ".")
+        return
+    if dia > hoje():
+        if tocou_em_salvar(textos):
+            streamlit.warning("Nada foi salvo. Confira o dia.")
         return
 
     escolhas = EscolhasDaVenda(
         dia=dia,
         produto=produto,
         pra_quem=pra_quem or "",
-        valor=Decimal(str(valor)),
+        valor=valor,
         como_pagou=como_pagou or "",
         bandeira_do_cartao=bandeira or "",
         vezes=vezes,
-        entrega_ou_loja=entrega_ou_loja or "",
+        entrega_ou_loja=entrega_ou_loja,
         como_entregou=como_entregou,
-        como_foi_a_outra=como_foi_a_outra or "",
-        rastreio=rastreio or "",
+        como_foi_a_outra=como_foi_a_outra,
+        rastreio=rastreio,
         observacao=observacao or "",
+        tipo=textos.tipo,
+        frete=frete,
+        quantidade=int(quantidade) if quantidade else None,
     )
     nova = montar_venda_nova(escolhas)
-    entrega = nova["Como entregou"] if entrega_ou_loja != LOJA else "na loja"
-    cliente = nova["Pra quem"] or "cliente sem nome"
-    resumo = (
-        f"**{nova['Produto']}** para **{cliente}**, "
-        f"**{escrever_reais_na_tela(escolhas.valor)}**, "
-        f"no **{nova['Como pagou']}**, **{entrega}**, no dia **{nova['Data']}**."
-    )
+    resumo = resumir(escolhas, nova)
     streamlit.info(f"Confira: {resumo}")
-    if streamlit.button(
-        "✅ Salvar venda", type="primary", width="stretch", key="salvar"
-    ):
+    if tocou_em_salvar(textos):
         gravar_venda_nova(nova, VENDAS)
-        guardar_produto_novo(PRODUTOS, nova["Produto"], escolhas.valor)
+        if venda:
+            guardar_produto_novo(PRODUTOS, nova["Produto"], escolhas.valor)
         for chave in list(streamlit.session_state):
             del streamlit.session_state[chave]
+        streamlit.session_state[REGISTROS_SALVOS] = rodada + 1
+        streamlit.session_state[PARTE] = parte
         streamlit.session_state[VENDA_SALVA] = (
-            f"✅ Venda salva: {resumo}\n\n"
-            "Para registrar outra venda, é só escolher o produto abaixo."
+            f"{textos.salvo}: {resumo}\n\n"
+            f"{textos.de_novo}, é só escolher o produto abaixo."
         )
         streamlit.rerun()
 
@@ -519,7 +730,24 @@ def mostrar_totais(vendas: list[Venda]) -> None:
         label_visibility="collapsed",
     )
     streamlit.metric("Número de vendas", total.quantidade)
-    streamlit.caption("Sem o frete, a compra de estoque e a devolução.")
+    if total.devolucoes:
+        devolvido = escrever_reais_na_tela(total.devolvido)
+        streamlit.markdown(f"↩️ **Devoluções ({total.devolucoes}):** − {devolvido}")
+        streamlit.markdown("**Ficou, tirando as devoluções:**")
+        streamlit.metric(
+            "Ficou",
+            escrever_reais_na_tela(total.ficou),
+            label_visibility="collapsed",
+        )
+    if total.devolucoes_sem_valor:
+        streamlit.warning(
+            f"{total.devolucoes_sem_valor} devolução(ões) sem valor não foram "
+            "descontadas."
+        )
+    if total.com_frete:
+        frete = escrever_reais_na_tela(total.frete)
+        streamlit.markdown(f"📦 **Frete ({total.com_frete}):** {frete}")
+    streamlit.caption("O total vendido é sem o frete e sem a compra de estoque.")
     if total.com_data_duvidosa:
         streamlit.warning(
             f"{total.com_data_duvidosa} dessas vendas têm a data duvidosa."
@@ -701,21 +929,20 @@ def abrir(parte: str) -> None:
     Procurar venda, aberta pelo botão, mostra a busca normal.
 
     Args:
-        parte: Registrar venda, Procurar venda, Quanto vendi, Produtos ou Para
-            conferir.
+        parte: O texto do botão tocado.
     """
     streamlit.session_state[PARTE] = parte
     procurar_outras_vendas()
 
 
 def escolher_parte() -> str:
-    """Mostra os cinco botões, um embaixo do outro, com o aberto em destaque.
+    """Mostra os sete botões, um embaixo do outro, com o aberto em destaque.
 
     Returns:
         A parte aberta; Registrar venda, quando ela ainda não tocou em nenhum.
     """
     aberta = str(streamlit.session_state.get(PARTE, REGISTRAR))
-    for parte in (REGISTRAR, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS, PARA_CONFERIR):
+    for parte in (*REGISTROS, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS, PARA_CONFERIR):
         streamlit.button(
             parte,
             type="primary" if parte == aberta else "secondary",
@@ -728,7 +955,7 @@ def escolher_parte() -> str:
 
 
 def main() -> None:
-    """Monta a tela: os cinco botões e, embaixo, só a parte aberta."""
+    """Monta a tela: os sete botões e, embaixo, só a parte aberta."""
     streamlit.set_page_config(page_title="Vendas da Maria", page_icon="👵")
     streamlit.markdown(ESTILO, unsafe_allow_html=True)
     streamlit.title(
@@ -741,8 +968,8 @@ def main() -> None:
     parte = escolher_parte()
     streamlit.divider()
     streamlit.title(parte)
-    if parte == REGISTRAR:
-        mostrar_registro(carregar_produtos(PRODUTOS, produtos_modificados))
+    if parte in REGISTROS:
+        mostrar_registro(carregar_produtos(PRODUTOS, produtos_modificados), parte)
     elif parte == PROCURAR:
         mostrar_busca(modificado)
     elif parte == QUANTO_VENDI:

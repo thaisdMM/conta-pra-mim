@@ -10,8 +10,8 @@ de entrega.
 Nunca é alterada.
 
 **Planilha organizada**: a planilha nova, com os lançamentos antigos
-organizados. As vendas novas, registradas pela tela, ficam em
-`dados/vendas_novas.xlsx`.
+organizados. A tela guarda as anotações antigas e as novas em
+`dados/vendas.xlsx`.
 
 **Observação**: o que a Maria escreveu na coluna "obs". São palavras dela, lidas
 antes de qualquer outra regra. Exemplo: "pagou no pix" com o pagamento vazio
@@ -55,6 +55,17 @@ venda sugere. Mudar a lista vale só para as vendas novas; as vendas já
 registradas não mudam.
 
 **Frete**: o valor da entrega, separado do valor da venda.
+
+**Devolução**: o lançamento do dinheiro devolvido a quem devolveu um item. É
+gravada com valor negativo.
+
+**Compra de estoque**: o lançamento do que a Maria comprou para vender, com o
+total pago. Não é venda.
+
+**Quantidade**: quantos itens foram comprados. Só existe na compra de estoque.
+
+**Ficou**: em "Quanto vendi", o total vendido menos o que foi devolvido no
+período.
 
 **Para conferir**: a lista, em frases simples, dos campos deduzidos e a
 confirmar, cada um com onde conferir.

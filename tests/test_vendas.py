@@ -401,3 +401,96 @@ def test_arquivo_das_vendas_fica_na_pasta_dados_do_projeto() -> None:
     projeto = Path(__file__).resolve().parents[1]
 
     assert VENDAS == projeto / "dados" / "vendas.xlsx"
+
+
+def test_devolucao_nova_tem_o_valor_negativo() -> None:
+    """O valor escrito na devolução é gravado com o sinal de menos."""
+    escolhas = replace(ANEL_NO_PIX, tipo="Devolução")
+
+    assert montar_venda_nova(escolhas)["Valor"] == "-25,00"
+
+
+@pytest.mark.parametrize("tipo", ["Devolução", "Compra de estoque"])
+def test_devolucao_e_compra_ficam_sem_entrega(tipo: str) -> None:
+    """Fora da venda, as três colunas da entrega ficam "não se aplica"."""
+    montada = montar_venda_nova(replace(ANEL_NO_PIX, tipo=tipo))
+
+    assert (
+        montada["Entrega ou loja"],
+        montada["Como entregou"],
+        montada["Rastreio"],
+    ) == ("não se aplica", "não se aplica", "não se aplica")
+
+
+def test_compra_nova_grava_a_quantidade() -> None:
+    """A quantidade da compra vai para a coluna Quantidade."""
+    escolhas = replace(ANEL_NO_PIX, tipo="Compra de estoque", quantidade=20)
+
+    assert montar_venda_nova(escolhas)["Quantidade"] == "20"
+
+
+@pytest.mark.parametrize(
+    ("entrega_ou_loja", "frete"), [("Entrega", "12,00"), ("Loja", "")]
+)
+def test_frete_so_fica_na_venda_entregue(entrega_ou_loja: str, frete: str) -> None:
+    """O frete é gravado na venda entregue e descartado na venda na loja."""
+    escolhas = replace(ANEL_NO_PIX, entrega_ou_loja=entrega_ou_loja, frete=Decimal(12))
+
+    assert montar_venda_nova(escolhas)["Frete"] == frete
+
+
+VENDA_E_DEVOLUCAO = [
+    venda(Data="10/08/2026", Valor="100,00"),
+    venda(Data="11/08/2026", Valor="-40,00", Tipo="Devolução"),
+]
+VENDA_COM_FRETE = [venda(Data="10/08/2026", Valor="35,00", Frete="12,00")]
+
+
+def test_devolucao_nao_muda_o_total_vendido() -> None:
+    """O total vendido continua sendo só o das vendas."""
+    assert total_vendido(VENDA_E_DEVOLUCAO, *AGOSTO).valor == Decimal(100)
+
+
+def test_total_conta_as_devolucoes() -> None:
+    """O total diz quantas devoluções há no período."""
+    assert total_vendido(VENDA_E_DEVOLUCAO, *AGOSTO).devolucoes == 1
+
+
+def test_total_soma_o_devolvido_sem_sinal() -> None:
+    """O valor devolvido é somado sem o sinal de menos."""
+    assert total_vendido(VENDA_E_DEVOLUCAO, *AGOSTO).devolvido == Decimal(40)
+
+
+def test_total_desconta_a_devolucao_do_que_ficou() -> None:
+    """O que ficou é o total vendido menos o devolvido."""
+    assert total_vendido(VENDA_E_DEVOLUCAO, *AGOSTO).ficou == Decimal(60)
+
+
+@pytest.mark.parametrize("valor", ["", "40.00"])
+def test_total_conta_a_devolucao_sem_valor(valor: str) -> None:
+    """A devolução com valor vazio ou ilegível é contada como sem valor."""
+    vendas = [venda(Data="11/08/2026", Valor=valor, Tipo="Devolução")]
+
+    assert total_vendido(vendas, *AGOSTO).devolucoes_sem_valor == 1
+
+
+def test_frete_nao_entra_no_total_vendido() -> None:
+    """O total vendido é sem o frete."""
+    assert total_vendido(VENDA_COM_FRETE, *AGOSTO).valor == Decimal(35)
+
+
+def test_total_conta_as_vendas_com_frete() -> None:
+    """O total diz quantas vendas do período têm frete."""
+    assert total_vendido(VENDA_COM_FRETE, *AGOSTO).com_frete == 1
+
+
+def test_total_soma_o_frete_a_parte() -> None:
+    """O frete do período é somado num campo próprio."""
+    assert total_vendido(VENDA_COM_FRETE, *AGOSTO).frete == Decimal(12)
+
+
+def test_mes_so_com_devolucao_aparece_nos_meses() -> None:
+    """Um mês sem venda, só com devolução, entra na lista de meses."""
+    vendas = [venda(Data="10/10/2026", Tipo="Devolução")]
+
+    assert meses_com_vendas(vendas) == [(2026, 10)]

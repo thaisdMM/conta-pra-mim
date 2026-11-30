@@ -82,6 +82,18 @@
   cartão com o número da venda e o botão "Ver esta venda na tabela", que abre
   Procurar venda só com aquela venda. A dúvida de uma venda apagada não
   aparece. As frases novas valem também para a aba Para conferir.
+- Feito: na branch `fix/data-futura-e-pergunta-das-datas`, uma data futura não
+  é mais salva como hoje, e a explicação das datas para conferir ficou mais
+  clara (tela e Excel).
+- Feito: na branch `feat/devolucao-compra-e-frete`, os botões "Registrar
+  devolução" e "Registrar compra de estoque" (com quantidade e total pago), o
+  frete na venda entregue e, em "Quanto vendi", as devoluções descontadas no
+  "Ficou" e o frete mostrado sem somar. A compra de estoque fica fora do
+  "Quanto vendi". Coluna nova: Quantidade.
+- Feito: code review da branch. Corrigido: depois de salvar, a tela volta
+  vazia (antes as opções ficavam marcadas, mas esquecidas); a devolução exige
+  valor, e a devolução sem valor é avisada em "Quanto vendi"; trocar de produto
+  zera a quantidade; o resumo diz "devolução de".
 - Próxima: nenhuma tarefa aprovada. A lista completa está em
   `docs/melhorias.md`.
 - A Maria confere: "argola dourada" e "brinco argola" (R$ 35,00), "colar" e
@@ -90,6 +102,25 @@
 - Na nova conversa: ler `CLAUDE.md`, `CLAUDE.local.md`, este mapa,
   `enunciado.md` e `docs/regras-da-planilha.md`; mostrar o cartão e esperar o
   "ok".
+
+## Limitações para revisar
+
+- A devolução não fica ligada à venda original e é descontada no mês em que
+  aconteceu.
+- A devolução guarda como o dinheiro voltou, não como a pessoa tinha pago.
+- Produto novo escrito numa devolução ou compra não entra na lista de produtos.
+- A compra de estoque tem só o total pago, sem valor por unidade, e não aparece
+  em "Quanto vendi".
+- A compra antiga fica sem quantidade: o "20" continua escrito no produto.
+- O frete é só mostrado: não se registra quem pagou, e ele não é somado nem
+  descontado.
+- A linha 19 tem frete e continua "a confirmar" na entrega.
+- Data incompleta ou ano com dois números no calendário volta para hoje.
+- A explicação das datas para conferir é um texto fixo: não muda se essas
+  vendas forem corrigidas ou apagadas.
+- A devolução com data duvidosa não entra no aviso de datas duvidosas.
+- O saldo negativo aparece como "R$ -25,00".
+- No código, os nomes com "venda" também servem à devolução e à compra.
 
 ## O problema
 
@@ -128,6 +159,9 @@ pronto. A bagunça nasce de escrever tudo à mão, e os botões tiram essa causa
 | Estrutura do código da tarefa 3 | Uma ficha por lançamento, com cada campo e o seu aviso; uma função por regra | Remendar as listas paralelas do código antigo |
 | Lançamentos que não são venda | Coluna "Tipo" na mesma tabela (Venda, Compra de estoque, Devolução) | Aba própria; duas tabelas na mesma aba |
 | Valor vazio | O valor das outras vendas do produto, deduzido, quando todas têm o mesmo valor; com valores diferentes, a confirmar | Deixar vazio e só sugerir o valor no relatório |
+| Devolução | Botão próprio, com os passos da venda sem a entrega; gravada negativa e descontada no mês em que aconteceu | Ligar à venda original (pede um passo a mais) |
+| Compra de estoque | Botão próprio, com quantidade e total pago; fora do "Quanto vendi" | Quantidade escrita na observação; preço por unidade |
+| Frete na tela | Campo só na venda entregue; mostrado em "Quanto vendi" sem somar | Somar no total vendido; não mostrar |
 
 ## Pontos para o code review
 
@@ -216,9 +250,9 @@ Se estiver bom: tag `mvp` no último commit da versão mínima.
 
 ## Depois da versão mínima
 
-1. **Onde gravar para usar fora da loja (prioridade 1):** planilha do Google,
-   com o link da tela protegido por login; só mudam `ler_vendas` e
-   `gravar_vendas`, em `src/desafio/vendas.py`. Cuidado com os dados:
+1. **Onde gravar para usar fora da loja (prioridade 1):** planilha do Google
+   ou banco de dados na nuvem (por exemplo, Neon), com o link da tela protegido
+   por login (`docs/melhorias.md`, item 18). Cuidado com os dados:
    nome e telefone de clientes, forma de pagamento e bandeira do cartão.
 2. Publicar no Streamlit Community Cloud.
 3. Gemini: "conte a venda" preenche os botões; perguntas como "quanto vendi

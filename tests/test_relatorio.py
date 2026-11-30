@@ -157,3 +157,10 @@ def test_leia_primeiro_lista_as_linhas_vazias() -> None:
     texto = montar_leia_primeiro([ficha(40), ficha(42)])
 
     assert "Linhas vazias, deixadas de fora: 41." in texto
+
+
+def test_leia_primeiro_pergunta_se_o_ano_e_os_meses_sao_esses() -> None:
+    """A aba Leia primeiro pergunta antes de falar das datas confusas."""
+    texto = montar_leia_primeiro([ficha(14)])
+
+    assert "Antes, confira: é isso mesmo?" in texto
