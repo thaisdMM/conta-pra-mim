@@ -84,6 +84,8 @@ REGISTRAR, PROCURAR, QUANTO_VENDI, LISTA_DE_PRODUTOS, PARA_CONFERIR = (
     "❓ Para conferir",
 )
 HOJE, ONTEM, OUTRO_DIA = "Hoje", "Ontem", "📅 Outro dia"
+PRIMEIRO_DIA_DO_CALENDARIO = date(2000, 1, 1)
+ULTIMO_DIA_DO_CALENDARIO = date(2100, 12, 31)
 PAGAMENTOS = {
     PIX: "📱 Pix",
     DINHEIRO: "💵 Dinheiro",
@@ -206,6 +208,9 @@ def escolher(titulo: str, opcoes: list[str], chave: str) -> str | None:
 def escolher_dia() -> date:
     """Mostra hoje, ontem e o calendário.
 
+    O calendário aceita dias depois de hoje, para o programa receber o que ela
+    escreveu e avisar.
+
     Returns:
         O dia escolhido; hoje, se ela não mudar.
     """
@@ -216,13 +221,25 @@ def escolher_dia() -> date:
         dia = streamlit.date_input(
             "Escolha o dia",
             value=hoje(),
-            max_value=hoje(),
+            min_value=PRIMEIRO_DIA_DO_CALENDARIO,
+            max_value=ULTIMO_DIA_DO_CALENDARIO,
             format="DD/MM/YYYY",
             key="dia",
         )
         if isinstance(dia, date):
             return dia
     return hoje()
+
+
+def tocou_em_salvar_venda() -> bool:
+    """Mostra o botão de salvar a venda.
+
+    Returns:
+        True quando ela acabou de tocar no botão.
+    """
+    return streamlit.button(
+        "✅ Salvar venda", type="primary", width="stretch", key="salvar"
+    )
 
 
 def mostrar_registro(precos: Produtos) -> None:
@@ -266,6 +283,8 @@ def mostrar_registro(precos: Produtos) -> None:
 
     streamlit.header("3. Quando?")
     dia = escolher_dia()
+    if dia > hoje():
+        streamlit.warning(f"**{dia:%d/%m/%Y}** é depois de hoje. Confira o dia.")
 
     streamlit.header("4. Como pagou?")
     como_pagou = streamlit.radio(
@@ -327,10 +346,12 @@ def mostrar_registro(precos: Produtos) -> None:
         if not campo
     ]
     if faltando:
-        if streamlit.button(
-            "✅ Salvar venda", type="primary", width="stretch", key="salvar"
-        ):
+        if tocou_em_salvar_venda():
             streamlit.warning("Falta escolher: " + ", ".join(faltando) + ".")
+        return
+    if dia > hoje():
+        if tocou_em_salvar_venda():
+            streamlit.warning("Nada foi salvo. Confira o dia da venda.")
         return
 
     escolhas = EscolhasDaVenda(
@@ -356,9 +377,7 @@ def mostrar_registro(precos: Produtos) -> None:
         f"no **{nova['Como pagou']}**, **{entrega}**, no dia **{nova['Data']}**."
     )
     streamlit.info(f"Confira: {resumo}")
-    if streamlit.button(
-        "✅ Salvar venda", type="primary", width="stretch", key="salvar"
-    ):
+    if tocou_em_salvar_venda():
         gravar_venda_nova(nova, VENDAS)
         guardar_produto_novo(PRODUTOS, nova["Produto"], escolhas.valor)
         for chave in list(streamlit.session_state):

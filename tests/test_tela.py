@@ -160,11 +160,37 @@ def test_procurar_mostra_so_as_devolucoes(tela: AppTest) -> None:
     assert set(tela.data_editor(key="tabela_Devolução_").value["Tipo"]) == {"Devolução"}
 
 
-def test_outro_dia_vai_ate_hoje_no_brasil(tela: AppTest) -> None:
-    """O calendário de "Outro dia" não deixa escolher um dia depois de hoje."""
+def escolher_amanha(tela: AppTest) -> None:
+    """Escolhe uma venda completa com o dia de amanhã em "Outro dia"."""
+    escolher_anel_no_pix_na_loja(tela)
     tela.radio(key="quando").set_value("📅 Outro dia").run()
+    tela.date_input(key="dia").set_value(vendas.hoje() + timedelta(days=1)).run()
 
-    assert tela.date_input(key="dia").proto.max == vendas.hoje().isoformat()
+
+def test_dia_depois_de_hoje_mostra_o_aviso_na_hora(tela: AppTest) -> None:
+    """Ao escolher um dia depois de hoje, o aviso aparece antes de salvar."""
+    escolher_amanha(tela)
+
+    assert any("é depois de hoje" in aviso for aviso in avisos(tela))
+
+
+def test_venda_com_dia_depois_de_hoje_nao_e_salva(tela: AppTest) -> None:
+    """Uma venda com dia depois de hoje não vai para o arquivo."""
+    quantas_antes = len(vendas.ler_vendas(vendas.VENDAS))
+    escolher_amanha(tela)
+
+    tela.button(key=BOTAO_DE_SALVAR).click().run()
+
+    assert len(vendas.ler_vendas(vendas.VENDAS)) == quantas_antes
+
+
+def test_salvar_com_dia_depois_de_hoje_diz_que_nada_foi_salvo(tela: AppTest) -> None:
+    """Ao tocar em salvar com dia depois de hoje, a tela diz que nada foi salvo."""
+    escolher_amanha(tela)
+
+    tela.button(key=BOTAO_DE_SALVAR).click().run()
+
+    assert any("Nada foi salvo" in aviso for aviso in avisos(tela))
 
 
 def test_correcao_com_data_depois_de_hoje_nao_e_salva(tela: AppTest) -> None:
